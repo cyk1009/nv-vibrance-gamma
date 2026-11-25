@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+dist/
+*.binlog
+
+# Tooling
+.tools/
+.vs/
+*.user
+*.suo
+
+# Published runtime artifacts
+publish/
+*.pdb
+
+# OS noise
+.DS_Store
+Thumbs.db

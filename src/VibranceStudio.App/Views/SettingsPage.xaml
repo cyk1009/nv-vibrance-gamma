@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="VibranceStudio.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="960" Padding="32,24,32,40" Spacing="20">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="设置" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="后端、启动行为与高级选项。"
+                           Style="{StaticResource MutedCaptionTextStyle}" />
+            </StackPanel>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="图形后端" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="数字振动后端" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="自动优先 NVIDIA；显式选择时若不可用不会静默切换。重启后生效。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+
+                        <ComboBox Grid.Column="1" SelectedIndex="0" IsEnabled="False" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="自动（优先 NVIDIA）" />
+                            <ComboBoxItem Content="仅 NVIDIA" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="启动与窗口" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="开机自启" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="登录后最小化到通知区域（HKCU Run，无需管理员）。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" IsEnabled="False" />
+                    </Grid>
+
+                    <Rectangle Height="1" Margin="0,2"
+                               Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="关闭窗口时隐藏到通知区域" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="从托盘菜单退出应用；取消后关闭窗口即退出。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="True" IsEnabled="False" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="伽马" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="自动修复被覆盖的伽马" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="每 5 秒校验 ramp，被其他程序覆盖时重新写入。与 Windows 夜间模式同时使用时不建议开启。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" IsEnabled="False" />
+                    </Grid>
+
+                    <Rectangle Height="1" Margin="0,2"
+                               Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="HDR / 高级颜色显示器上仍然尝试" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="SetDeviceGammaRamp 在 HDR 下行为未定义，默认拒绝写入并给出警告。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsOn="False" IsEnabled="False" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="以上开关将在 P4 阶段接入真实设置项；当前仅用于确认界面结构。"
+                       Style="{StaticResource MutedCaptionTextStyle}" />
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

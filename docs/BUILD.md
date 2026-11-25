@@ -1,0 +1,82 @@
+# 构建指南
+
+## 前置条件
+
+| 环境 | 要求 |
+| --- | --- |
+| Linux / WSL | .NET 10 SDK（`scripts/install-wsl-sdk.sh` 装到工作区 `.tools/`）、Python 3（XAML 校验） |
+| Windows 11 x64 | .NET 10 SDK（`winget install --id Microsoft.DotNet.SDK.10 --exact`） |
+| GPU | NVIDIA RTX 系列（数字振动）；伽马不依赖 GPU 厂商 |
+
+WinUI 3 的 XAML 编译器（`Microsoft.UI.Xaml.Markup.Compiler`）只能在 Windows 运行，因此：
+
+- **Linux/WSL**：构建 `VibranceStudio.Core`、运行单元测试、静态校验 XAML。
+- **Windows**：构建 `VibranceStudio.App` 并运行应用。
+
+## Linux / WSL
+
+```bash
+cd vibrance-studio
+scripts/install-wsl-sdk.sh        # 首次
+source scripts/dev-env.sh
+
+dotnet build src/VibranceStudio.Core/VibranceStudio.Core.csproj
+dotnet test tests/VibranceStudio.Core.Tests
+python3 scripts/validate-xaml.py --verbose
+```
+
+`dev-env.sh` 会设置 `DOTNET_ROOT`、`NUGET_PACKAGES`、`DOTNET_CLI_HOME` 到工作区 `.tools/`，并在缺少 libicu 时启用 invariant globalization。
+
+### 不要尝试的事
+
+- 在 Linux 上 `dotnet build` 整个解决方案：`Microsoft.WindowsAppSDK` 的 XAML 编译任务仅支持 Windows，必然失败。
+- 在 Linux 上 `dotnet restore` App 工程失败时，检查网络与 NuGet 缓存；不影响 Core 与测试。
+
+## Windows
+
+```powershell
+winget install --id Microsoft.DotNet.SDK.10 --exact
+dotnet --version            # 需 10.0.x
+
+cd vibrance-studio
+.\scripts\build-windows.ps1                          # Debug/Release 构建整个解决方案
+.\scripts\build-windows.ps1 -Configuration Release -Publish   # 自包含发布
+.\scripts\run-smoke.ps1                              # 硬件自检
+```
+
+发布产物：
+
+```
+dist\win-x64\VibranceStudio.exe
+dist\VibranceStudio-Release-win-x64.zip
+```
+
+自包含发布约 150–250 MB（含 .NET 与 Windows App SDK 运行时），解压即用，无需安装、无 UAC。
+
+### 从 WSL 调用 Windows 构建
+
+若只想在 WSL 内操作，可以让 Windows 侧的 dotnet 构建位于 `\\wsl.localhost\` 的源码，但不推荐用于日常开发（XAML 编译器对 UNC 路径支持较差）。推荐工作流：
+
+1. Windows 上直接编辑/构建 `C:\...` 的克隆副本；
+2. 或使用 `git clone` / `robocopy` 把本仓库同步到 Windows 分区再构建。
+
+## 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| `Couldn't find a valid ICU package` | `export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`（`dev-env.sh` 已自动处理） |
+| `NETSDK1100 / 找不到 Windows 运行时包` | 确认在 Windows 构建 App；Linux 只构建 Core/测试 |
+| XAML 编译报 `XamlCompiler` 错误 | 优先运行 `python3 scripts/validate-xaml.py` 排查结构问题，再贴出完整错误 |
+| `Microsoft.WindowsAppSDK 2.7.0` 还原失败 | 检查 `nuget.org` 访问；必要时在 `VibranceStudio.App.csproj` 里改用已验证的 2.6.5 并记录 |
+| 应用启动提示缺少 Windows App Runtime | 使用 `-Publish` 自包含发布；框架依赖模式需安装对应运行时 |
+| 托盘图标不出现 | 查看 `%LOCALAPPDATA%\VibranceStudio\logs\app.log` |
+| 伽马无效 | 检查显示器是否处于 HDR/ACM；虚拟显示器与远程会话可能拒绝 ramp |
+
+## 验证顺序
+
+1. `dotnet test` 全绿（Linux 即可）；
+2. `python3 scripts/validate-xaml.py` 无 ERROR；
+3. Windows `build-windows.ps1` 成功；
+4. 启动应用，出现窗口与托盘图标；
+5. `run-smoke.ps1`（P1 起提供 `--list-displays` / `--gamma-test`）；
+6. 按 `docs/ACCEPTANCE.md` 手工验收。

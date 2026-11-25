@@ -1,0 +1,192 @@
+using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using VibranceStudio.App.Services;
+using VibranceStudio.App.Views;
+using VibranceStudio.Core;
+using VibranceStudio.Core.Logging;
+using Windows.Graphics;
+
+namespace VibranceStudio.App;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly AppHost _host = new();
+    private TrayService? _tray;
+    private bool _forceClose;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        Title = AppPaths.ProductName;
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+
+        TryApplyBackdrop();
+        ConfigureTitleBar();
+        ConfigureWindowSize();
+        WireNavigation();
+
+        AppWindow.Closing += OnWindowClosing;
+    }
+
+    public void Start(bool startMinimized)
+    {
+        VersionText.Text = "v" + typeof(App).Assembly.GetName().Version?.ToString(3);
+
+        _tray = new TrayService(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        _tray.OpenRequested += (_, _) => ShowFromTray();
+        _tray.ExitRequested += (_, _) => ExitApplication();
+        _tray.PauseChanged += (_, _) => ApplyPause(!_tray.IsPaused);
+
+        AutomationToggle.IsOn = _host.Settings.Automation.Enabled;
+        _tray.SetPaused(!_host.Settings.Automation.Enabled);
+        StatusText.Text = "等待后端初始化";
+
+        if (startMinimized)
+        {
+            AppWindow.Hide();
+            Log.Info("Started minimized to the notification area.");
+        }
+        else
+        {
+            Activate();
+        }
+    }
+
+    private void TryApplyBackdrop()
+    {
+        try
+        {
+            SystemBackdrop = new MicaBackdrop
+            {
+                Kind = MicaKind.BaseAlt,
+            };
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("Mica backdrop is not available; falling back to the default background.", exception);
+        }
+    }
+
+    private void ConfigureTitleBar()
+    {
+        try
+        {
+            if (!AppWindowTitleBar.IsCustomizationSupported())
+            {
+                return;
+            }
+
+            AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
+            AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("Could not customize the title bar.", exception);
+        }
+    }
+
+    private void ConfigureWindowSize()
+    {
+        try
+        {
+            AppWindow.Resize(new SizeInt32(1120, 760));
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("Could not resize the main window.", exception);
+        }
+    }
+
+    private void WireNavigation()
+    {
+        Nav.SelectedItem = Nav.MenuItems[0];
+        ContentFrame.Navigate(typeof(HomePage));
+    }
+
+    private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.SelectedItem is not NavigationViewItem { Tag: string tag })
+        {
+            return;
+        }
+
+        Type? pageType = tag switch
+        {
+            "home" => typeof(HomePage),
+            "gamma" => typeof(GammaPage),
+            "games" => typeof(GamesPage),
+            "settings" => typeof(SettingsPage),
+            "about" => typeof(AboutPage),
+            _ => null,
+        };
+
+        if (pageType is not null && ContentFrame.CurrentSourcePageType != pageType)
+        {
+            ContentFrame.Navigate(pageType);
+        }
+    }
+
+    private void ApplyPause(bool enabled)
+    {
+        _host.Settings.Automation.Enabled = enabled;
+        _host.Save();
+        _tray?.SetPaused(!enabled);
+        if (AutomationToggle.IsOn != enabled)
+        {
+            AutomationToggle.IsOn = enabled;
+        }
+
+        StatusText.Text = enabled ? "自动切换已启用" : "自动切换已暂停";
+    }
+
+    private void AutomationToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        ApplyPause(AutomationToggle.IsOn);
+    }
+
+    private void ShowFromTray()
+    {
+        AppWindow.Show();
+        Activate();
+        StatusText.Text = "已从通知区域恢复";
+    }
+
+    private void ExitApplication()
+    {
+        _forceClose = true;
+        try
+        {
+            _host.Save();
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Could not persist settings during shutdown.", exception);
+        }
+
+        _tray?.Dispose();
+        _tray = null;
+        AppWindow.Closing -= OnWindowClosing;
+        Close();
+        Application.Current.Exit();
+    }
+
+    private void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_forceClose)
+        {
+            return;
+        }
+
+        if (_host.Settings.CloseToTray)
+        {
+            args.Cancel = true;
+            AppWindow.Hide();
+        }
+    }
+}

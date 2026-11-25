@@ -34,4 +34,17 @@
     <ProjectReference Include="..\VibranceStudio.Core\VibranceStudio.Core.csproj" />
   </ItemGroup>
 
+  <!-- Self-contained publish drops the app's compiled XAML (.xbf) and the app PRI index,
+       which makes WinUI fail with "Cannot locate resource from ms-appx:///MainWindow.xaml".
+       Copy them next to the published executable after publish. -->
+  <Target Name="CopyWinUIResourcesToPublishDirectory" AfterTargets="Publish">
+    <ItemGroup>
+      <_WinUIResource Include="$(OutDir)**\*.xbf" />
+      <_WinUIResource Include="$(OutDir)$(TargetName).pri" Condition="Exists('$(OutDir)$(TargetName).pri')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WinUIResource)"
+          DestinationFiles="@(_WinUIResource->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

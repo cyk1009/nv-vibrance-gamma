@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using VibranceStudio.Core;
 using VibranceStudio.Core.Displays;
 using VibranceStudio.Core.Gamma;
@@ -17,6 +18,7 @@ public sealed class AppHost : IDisposable
     private readonly DisplayService _displayService = new();
     private readonly GdiGammaRampAccess _rampAccess = new();
     private readonly GammaService _gammaService;
+    private DispatcherQueueTimer? _repairTimer;
     private bool _disposed;
 
     public AppHost()
@@ -24,9 +26,14 @@ public sealed class AppHost : IDisposable
         Settings = _settingsStore.Load();
         _gammaService = new GammaService(_rampAccess, new JsonGammaBaselineStore());
         RefreshDisplays();
+
+        if (Settings.AutoRepairGamma)
+        {
+            SetAutoRepair(true);
+        }
     }
 
-    public AppSettings Settings { get; }
+    public AppSettings Settings { get; private set; }
 
     public IReadOnlyList<DisplayInfo> Displays { get; private set; } = Array.Empty<DisplayInfo>();
 
@@ -124,6 +131,53 @@ public sealed class AppHost : IDisposable
 
     public bool Save() => _settingsStore.Save(Settings);
 
+    /// <summary>Periodic check that re-applies the gamma ramp if another program replaced it.</summary>
+    public void SetAutoRepair(bool enabled)
+    {
+        Settings.AutoRepairGamma = enabled;
+        Save();
+
+        if (!enabled)
+        {
+            if (_repairTimer is not null)
+            {
+                _repairTimer.Stop();
+            }
+
+            return;
+        }
+
+        if (_repairTimer is null)
+        {
+            DispatcherQueue? queue = DispatcherQueue.GetForCurrentThread();
+            if (queue is null)
+            {
+                return;
+            }
+
+            _repairTimer = queue.CreateTimer();
+            _repairTimer.Interval = TimeSpan.FromSeconds(5);
+            _repairTimer.IsRepeating = true;
+            _repairTimer.Tick += OnRepairTick;
+        }
+
+        _repairTimer.Start();
+    }
+
+    public void ResetSettings()
+    {
+        Settings = new AppSettings();
+        Save();
+    }
+
+    private void OnRepairTick(DispatcherQueueTimer sender, object args)
+    {
+        foreach (DisplayInfo display in Displays)
+        {
+            _gammaService.RepairIfDrifted(display);
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -139,6 +193,12 @@ public sealed class AppHost : IDisposable
         catch (Exception exception)
         {
             Log.Error("Could not restore gamma during shutdown.", exception);
+        }
+
+        if (_repairTimer is not null)
+        {
+            _repairTimer.Stop();
+            _repairTimer.Tick -= OnRepairTick;
         }
 
         _gammaService.Dispose();

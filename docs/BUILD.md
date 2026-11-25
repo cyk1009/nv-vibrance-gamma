@@ -27,6 +27,19 @@ python3 scripts/validate-xaml.py --verbose
 
 `dev-env.sh` 会设置 `DOTNET_ROOT`、`NUGET_PACKAGES`、`DOTNET_CLI_HOME` 到工作区 `.tools/`，并在缺少 libicu 时启用 invariant globalization。
 
+### 自包含发布（必须在本地磁盘）
+
+WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此提供了在本地磁盘完成全部步骤的脚本：
+
+```powershell
+.\scripts\publish-local.ps1
+# 默认工作目录 C:\Tools\vibrance-studio-build
+# 输出 dist\win-x64\VibranceStudio.exe + VibranceStudio-Release-win-x64.zip
+```
+
+脚本会：复制源码（排除 bin/obj/.git）到 `C:\Tools\vibrance-studio-build\src`、
+按需复制 Windows .NET SDK 到 `dotnet\`、使用本地 NuGet 缓存完成 `dotnet publish -r win-x64 --self-contained true`。
+
 ### 硬件自检命令
 
 ```powershell

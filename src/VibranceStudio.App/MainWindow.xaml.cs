@@ -8,6 +8,7 @@ using VibranceStudio.App.Services;
 using VibranceStudio.App.Views;
 using VibranceStudio.Core;
 using VibranceStudio.Core.Logging;
+using VibranceStudio.Core.Profiles;
 using Windows.Graphics;
 
 namespace VibranceStudio.App;
@@ -59,6 +60,7 @@ public sealed partial class MainWindow : Window
         AutomationToggle.IsOn = !_automation.IsPaused;
         _tray.SetPaused(_automation.IsPaused);
         UpdateAutomationStatus();
+        ApplyThemeSetting();
 
         if (startMinimized)
         {
@@ -167,6 +169,21 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnAutomationStateChanged(object? sender, EventArgs e) => UpdateAutomationStatus();
+
+    private void ApplyThemeSetting()
+    {
+        if (Content is not FrameworkElement root)
+        {
+            return;
+        }
+
+        root.RequestedTheme = _host.Settings.Theme switch
+        {
+            AppTheme.Light => ElementTheme.Light,
+            AppTheme.Dark => ElementTheme.Dark,
+            _ => ElementTheme.Default,
+        };
+    }
 
     private void UpdateAutomationStatus()
     {

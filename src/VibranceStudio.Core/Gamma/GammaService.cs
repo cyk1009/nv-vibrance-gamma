@@ -172,6 +172,34 @@ public sealed class GammaService : IDisposable
         }
     }
 
+    /// <summary>Re-applies the last ramp when another program overwrote it. True if repaired.</summary>
+    public bool RepairIfDrifted(DisplayInfo display)
+    {
+        ArgumentNullException.ThrowIfNull(display);
+
+        lock (_gate)
+        {
+            if (!_lastApplied.TryGetValue(display.DeviceName, out GammaRamp? expected))
+            {
+                return false;
+            }
+
+            GammaRamp? current = _access.Read(display.DeviceName);
+            if (current is null || current.MaxDelta(expected) == 0)
+            {
+                return false;
+            }
+
+            if (!_access.TryWrite(display.DeviceName, expected))
+            {
+                return false;
+            }
+
+            Log.Warn($"Gamma ramp of '{display.DeviceName}' was overwritten; re-applied.");
+            return true;
+        }
+    }
+
     public void Release(string deviceName)
     {
         lock (_gate)

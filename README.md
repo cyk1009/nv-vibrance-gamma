@@ -8,9 +8,9 @@
 
 ## 界面预览
 
-| 主页 | 伽马页 | 游戏档案 |
-| --- | --- | --- |
-| ![主页](docs/screenshots/home.png) | ![伽马](docs/screenshots/gamma.png) | ![游戏](docs/screenshots/games.png) |
+| 主页 | 伽马页 | 游戏档案 | 设置 |
+| --- | --- | --- | --- |
+| ![主页](docs/screenshots/home.png) | ![伽马](docs/screenshots/gamma.png) | ![游戏](docs/screenshots/games.png) | ![设置](docs/screenshots/settings.png) |
 
 ## 当前状态
 
@@ -20,7 +20,7 @@
 | P1 | 显示器枚举 / HDR 检测 / GDI 伽马引擎 / 基线恢复 | ✅ 已完成（实机 smoke test 通过） |
 | P2 | 伽马页：曲线、实时渐变预览、每显示器设置 | ✅ 已实现（编译通过；UI 目视待你在 Windows 上确认） |
 | P3 | NVAPI 数字振动、游戏档案自动切换、档案伽马 | ✅ 完成并实机验证 |
-| P4 | 设置页接线、中英双语、伽马自动修复、自包含发布 | ⏳ 下一步 |
+| P4 | 设置页接线、主题、伽马自动修复、自包含发布 | ✅ 已完成（英文资源待补） |
 
 > 已通过「WSL 源码 + Windows SDK」的整份解决方案编译（0 warning / 0 error），并在本机 `Q24G4`（2560×1440@180Hz）上实测：
 > 显示器枚举 + HDR 检测正确；`--gamma-test` 写入/读回/恢复 PASS；`--vibrance-test` 识别 RTX 4070 SUPER + 驱动 610.88，
@@ -63,7 +63,17 @@ python3 scripts/validate-xaml.py
 
 > WSL 镜像缺少 `libicu` 时，`scripts/dev-env.sh` 会自动设置 `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`。
 
-### 2. Windows：构建并运行应用
+### 2. 自包含发布（本地磁盘）
+
+```powershell
+# 从 WSL 源码复制并发布到本地磁盘（会复制 Windows .NET SDK 到同目录）
+.\scripts\publish-local.ps1
+# 产物
+C:\Tools\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
+C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip
+```
+
+### 3. Windows：常规构建
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 --exact   # 只需一次

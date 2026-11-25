@@ -51,10 +51,11 @@ internal static class NativeMethods
     public const uint TpmNonotify = 0x0080;
     public const uint TpmReturnCmd = 0x0100;
 
-    public static readonly IntPtr HwndMessage = new(-3);
-
     public const int SmCxSmallIcon = 49;
     public const int IdiApplication = 32512;
+
+    public const uint SwpNoActivate = 0x0010;
+    public const uint SwpNoZOrder = 0x0004;
 
     public const int SwShowNormal = 1;
     public const int SwRestore = 9;

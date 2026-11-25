@@ -55,9 +55,7 @@ if (-not $NoRestore) {
     Write-Host 'Restoring packages...' -ForegroundColor Cyan
     & dotnet restore $solution
     Assert-LastExitCode 'dotnet restore'
-}
-
-if ($Publish) {
+}if ($Publish) {
     Write-Host "Publishing self-contained WinUI 3 app to $distDir ..." -ForegroundColor Cyan
     if (Test-Path $distDir) { Remove-Item $distDir -Recurse -Force }
     & dotnet publish $appProject `

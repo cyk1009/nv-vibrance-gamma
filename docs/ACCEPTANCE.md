@@ -13,7 +13,9 @@
 ### Windows（待你执行一次）
 
 - [ ] `winget install --id Microsoft.DotNet.SDK.10 --exact` 成功，`dotnet --version` 为 10.0.x
+- [x] App 的 C# + XAML 编译通过（`scripts/verify-windows-from-wsl.sh`，0 warning / 0 error，框架依赖模式）
 - [ ] `.\scripts\build-windows.ps1` 构建成功（App + Core + Tests + SmokeTest）
+- [ ] `.\scripts\build-windows.ps1 -Publish` 生成自包含包并在真实 Windows 磁盘运行（`mt.exe` 步骤无法跨 9p 完成）
 - [ ] 启动 `VibranceStudio.exe`：出现主窗口、标题栏、NavigationView 五项、Mica 背景
 - [ ] 通知区域出现图标，右键有「打开 / 暂停自动切换 / 退出」
 - [ ] 关闭窗口 → 隐藏到托盘；托盘「打开」恢复；「退出」进程结束

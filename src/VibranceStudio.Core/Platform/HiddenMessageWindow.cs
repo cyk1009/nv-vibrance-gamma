@@ -50,6 +50,9 @@ public sealed class HiddenMessageWindow : IDisposable
             }
         }
 
+        // A hidden *top-level* window (not HWND_MESSAGE): only top-level windows receive
+        // broadcast messages such as WM_DISPLAYCHANGE / WM_DEVICECHANGE, and a foreground
+        // window is required for native popup-menu dismissal.
         _handle = NativeMethods.CreateWindowExW(
             0,
             _className,
@@ -59,7 +62,7 @@ public sealed class HiddenMessageWindow : IDisposable
             0,
             0,
             0,
-            NativeMethods.HwndMessage,
+            IntPtr.Zero,
             IntPtr.Zero,
             instance,
             IntPtr.Zero);

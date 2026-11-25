@@ -7,7 +7,6 @@
     <RootNamespace>VibranceStudio.App</RootNamespace>
     <AssemblyName>VibranceStudio</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Platforms>x64</Platforms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

@@ -10,13 +10,13 @@
 
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
-| P0 | 工程骨架、WinUI 3 外壳、托盘/单实例/自启注册、伽马数学与配置持久化 + 单元测试 | ✅ 已完成（WSL 侧） |
+| P0 | 工程骨架、WinUI 3 外壳、托盘/单实例/自启注册、伽马数学与配置持久化 + 单元测试 | ✅ 已完成（WSL 测试 + Windows C#/XAML 编译通过） |
 | P1 | 显示器枚举 / HDR 检测 / GDI 伽马引擎 / 基线恢复 | ⏳ 下一步 |
 | P2 | 伽马页：曲线、实时渐变预览、每显示器设置 | ⏳ |
 | P3 | NVAPI 数字振动、游戏档案自动切换、档案伽马 | ⏳ |
 | P4 | 设置页、本地化、自动修复、文档与验收 | ⏳ |
 
-> P0 的 Windows 构建验证需要在 Windows 上安装一次 .NET 10 SDK（见下）。
+> P0 已通过「WSL 源码 + Windows SDK」的编译检查（0 warning / 0 error）。自包含发布与实机运行为下一步。
 
 ## 功能规划
 
@@ -61,7 +61,7 @@ winget install --id Microsoft.DotNet.SDK.10 --exact   # 只需一次
 .\scripts\run-smoke.ps1                                # 硬件自检
 ```
 
-WinUI 3 的 XAML 编译器只在 Windows 上可用，因此 App 无法在 WSL 中编译；`scripts/validate-xaml.py` 用于在 Linux 侧提前发现 XAML 结构错误。
+WinUI 3 的 XAML 编译器只在 Windows 上可用，因此 App 无法在 WSL 中直接构建；`scripts/validate-xaml.py` 用于在 Linux 侧提前发现 XAML 结构错误。若想先在 WSL 内做编译检查，见 `scripts/verify-windows-from-wsl.sh`（需要把 Windows 版 .NET SDK 解压到 `.tools/win-dotnet`）。
 
 ## 文档
 

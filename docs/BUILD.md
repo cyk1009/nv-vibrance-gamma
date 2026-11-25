@@ -60,6 +60,23 @@ dist\VibranceStudio-Release-win-x64.zip
 1. Windows 上直接编辑/构建 `C:\...` 的克隆副本；
 2. 或使用 `git clone` / `robocopy` 把本仓库同步到 Windows 分区再构建。
 
+### 从 WSL 做编译检查（可选，已验证可用）
+
+如果暂时不想在 Windows 上配环境，可以用 Windows 版 .NET SDK 对 WSL 中的源码做 **C# + XAML 编译检查**：
+
+```bash
+# 一次性：下载 Windows SDK zip 并解压到 <workspace>/.tools/win-dotnet
+bash scripts/verify-windows-from-wsl.sh
+```
+
+脚本会：用 `pushd` 把 `\\wsl.localhost\...` 映射成盘符（避免 UNC 当前目录问题）、把 NuGet 缓存指向工作区、并以
+`-p:WindowsAppSDKSelfContained=false -p:SelfContained=false` 构建 App。
+
+**限制**：无法完成自包含发布——Windows App SDK 会用 `mt.exe` 合并 SxS 清单，而该原生工具无法从 `\\wsl.localhost` 加载。
+因此「自包含发布 + 实际运行」必须在 Windows 本地磁盘上执行 `build-windows.ps1 -Publish`。
+
+另外，WSL 的 9p 共享区分大小写，而 WinUI XAML 编译器会请求小写的 `genxbf.dll`；脚本会自动在 NuGet 缓存里补一份同名副本。
+
 ## 常见问题
 
 | 现象 | 处理 |

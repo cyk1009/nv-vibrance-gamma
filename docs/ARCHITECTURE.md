@@ -38,7 +38,11 @@
 | `JsonFileStore` | 原子写、`.bak` 备份、损坏文件隔离 |
 | `SettingsStore` / `ProfileStore` | 校验、去重、默认值 |
 
-后续阶段新增：`DisplayService`（P1）、`GdiGammaRampAccess` / `GammaService`（P1）、`NvApiNative` / `NvApiVibranceBackend`（P3）、`ForegroundWatcher` / `ProfileCoordinator`（P3）。
+已实现：`DisplayService`、`GdiGammaRampAccess` / `GammaService`、`NvApiNative` / `NvApiVibranceBackend`、
+`ForegroundWatcher`、`ProfileMatcher`，以及 App 层的 `VibranceService` / `AutomationService`。
+
+`AutomationService`：前台事件 → 150ms 去抖 → 路径/进程名匹配档案 → 写入游戏振动 + 档案伽马；
+无匹配或切回自身时恢复桌面振动 + 桌面伽马。首次启动读取当前 DVC level 作为桌面值（只采纳、不写入）。
 
 ## 伽马流水线
 

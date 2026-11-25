@@ -32,7 +32,7 @@ internal static class Program
             return 0;
         }
 
-        string[] supported = { "--list-displays", "--gamma-test", "--vibrance-test", "--vibrance-probe", "--vibrance-set", "--restore-baseline", "--all" };
+        string[] supported = { "--list-displays", "--gamma-test", "--vibrance-test", "--vibrance-probe", "--vibrance-info", "--vibrance-set", "--restore-baseline", "--all" };
         for (int index = 0; index < args.Length; index++)
         {
             string argument = args[index];
@@ -64,6 +64,11 @@ internal static class Program
         if (HasFlag(args, "--vibrance-test"))
         {
             failures += VibranceTest();
+        }
+
+        if (HasFlag(args, "--vibrance-info"))
+        {
+            failures += VibranceInfo();
         }
 
         if (HasFlag(args, "--vibrance-probe"))
@@ -240,6 +245,31 @@ internal static class Program
         return failures;
     }
 
+    /// <summary>Read-only snapshot of the NVIDIA vibrance state.</summary>
+    private static int VibranceInfo()
+    {
+        Console.WriteLine();
+        Console.WriteLine("== vibrance info ==");
+
+        using var backend = new NvApiVibranceBackend();
+        if (!backend.IsAvailable)
+        {
+            Console.WriteLine($"SKIP: {backend.ErrorMessage}");
+            return 0;
+        }
+
+        Console.WriteLine($"  GPU    : {backend.GpuName}");
+        Console.WriteLine($"  driver : {backend.DriverVersion}");
+        foreach (VibranceDisplay display in backend.Displays)
+        {
+            int level = backend.GetCurrentLevel(display);
+            double percent = level < 0 ? double.NaN : display.LevelToPercent(level);
+            Console.WriteLine($"  {display.DeviceName}: level={level} ≈{percent:0.0}%  ({display.RangeLabel})");
+        }
+
+        return 0;
+    }
+
     private static int VibranceSet(double percent)
     {
         Console.WriteLine();
@@ -356,6 +386,7 @@ internal static class Program
         Console.WriteLine("  --gamma-test      Apply a test ramp, verify read-back, restore baseline");
         Console.WriteLine("  --vibrance-test   Read NVIDIA DVC info, set 80%, verify, restore");
         Console.WriteLine("  --vibrance-probe  Step through percentages and print read-back values");
+        Console.WriteLine("  --vibrance-info   Read-only vibrance snapshot");
         Console.WriteLine("  --vibrance-set N  Set digital vibrance to N% (50-100) on every NVIDIA display");
         Console.WriteLine("  --restore-baseline  Write the stored Windows baselines back (crash recovery)");
         Console.WriteLine("  --all             Run every check");

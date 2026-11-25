@@ -58,6 +58,26 @@ public sealed class AppHost : IDisposable
     public GammaRamp? GetBaseline(string deviceName) =>
         _gammaService.TryGetBaseline(deviceName, out GammaRamp ramp) ? ramp : null;
 
+    public DisplayInfo? DisplayForWindow(IntPtr hwnd) => _displayService.FromWindowHandle(hwnd);
+
+    /// <summary>Applies gamma to every display, or only to one when a device name is given.</summary>
+    public GammaApplyResult ApplyGammaTo(GammaSettings settings, string? onlyDeviceName = null)
+    {
+        GammaApplyResult result = new(GammaApplyStatus.Neutral, onlyDeviceName ?? string.Empty);
+        foreach (DisplayInfo display in Displays)
+        {
+            if (onlyDeviceName is not null &&
+                !string.Equals(display.DeviceName, onlyDeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            result = ApplyGamma(display, settings);
+        }
+
+        return result;
+    }
+
     public void RestoreAllGamma() => _gammaService.RestoreAll();
 
     /// <summary>Re-applies saved desktop gamma, e.g. after a display change or at startup.</summary>

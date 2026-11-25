@@ -31,6 +31,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="图形后端"
@@ -57,6 +58,11 @@
                                    Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
                         <TextBlock Grid.Row="4" Grid.Column="1" x:Name="HdrText" Text="…"
                                    VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="活动档案"
+                                   Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" x:Name="ActiveProfileText" Text="桌面设置"
+                                   VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -65,10 +71,10 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="接下来" Style="{StaticResource SectionTitleTextStyle}" />
                     <TextBlock TextWrapping="Wrap"
-                               Text="P3 将接入 NVIDIA 数字振动（NVAPI DVC）与游戏档案：按可执行文件匹配前台窗口，进入游戏时套用游戏内振动与伽马，切走后恢复桌面设置。"
+                               Text="游戏档案已可用：按可执行文件匹配前台窗口，进入游戏时套用游戏内振动与伽马，切走或切回本应用时恢复桌面设置。首次启动会采纳当前驱动振动值，不会覆盖你的设置。"
                                Style="{StaticResource MutedCaptionTextStyle}" />
                     <TextBlock TextWrapping="Wrap"
-                               Text="「伽马」页已可用：每台显示器独立的亮度、对比度与 RGB 伽马，实时曲线与渐变预览。窗口右上角的开关可随时暂停自动切换，关闭窗口会隐藏到通知区域。"
+                               Text="下一步（P4）：设置页接线（开机自启、关闭到托盘、HDR 强制）、中英双语资源、伽马自动修复与自包含发布包。窗口右上角的开关可随时暂停自动切换，关闭窗口会隐藏到通知区域。"
                                Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>

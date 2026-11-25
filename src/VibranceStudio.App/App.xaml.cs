@@ -38,6 +38,10 @@ public partial class App : Application
     /// <summary>Shared composition root created by the main window.</summary>
     public static AppHost? Host { get; internal set; }
 
+    public static AutomationService? Automation { get; internal set; }
+
+    public static VibranceService? Vibrance { get; internal set; }
+
     private static void WriteFatal(string stage, Exception? exception)
     {
         try

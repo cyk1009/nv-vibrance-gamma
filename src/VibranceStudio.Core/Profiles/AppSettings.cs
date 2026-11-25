@@ -62,6 +62,9 @@ public sealed class AppSettings
     /// <summary>Desktop vibrance in percent (50 = driver default, 100 = maximum).</summary>
     public double DesktopVibrance { get; set; } = 50;
 
+    /// <summary>Set after the current driver level has been adopted as the desktop value.</summary>
+    public bool VibranceInitialized { get; set; }
+
     public GammaSettings DesktopGamma { get; set; } = GammaSettings.Default;
 
     /// <summary>Per-display overrides keyed by GDI device name (e.g. <c>\\.\DISPLAY1</c>).</summary>

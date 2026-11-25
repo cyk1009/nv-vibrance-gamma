@@ -16,6 +16,8 @@ public sealed partial class MainWindow : Window
 {
     private readonly AppHost _host = new();
     private TrayService? _tray;
+    private VibranceService? _vibrance;
+    private AutomationService? _automation;
     private bool _forceClose;
 
     public MainWindow()
@@ -48,13 +50,15 @@ public sealed partial class MainWindow : Window
         _tray.MessageWindow.DeviceChanged += OnDisplayTopologyChanged;
         _tray.MessageWindow.PowerResumed += OnDisplayTopologyChanged;
 
-        AutomationToggle.IsOn = _host.Settings.Automation.Enabled;
-        _tray.SetPaused(!_host.Settings.Automation.Enabled);
+        _vibrance = new VibranceService(_host.Settings.Backend);
+        App.Vibrance = _vibrance;
+        _automation = new AutomationService(_host, _vibrance);
+        _automation.StateChanged += OnAutomationStateChanged;
+        App.Automation = _automation;
 
-        _host.ApplyDesktopGammaToAll();
-        StatusText.Text = _host.Displays.Count > 0
-            ? $"{_host.Displays.Count} 台显示器"
-            : "未检测到显示器";
+        AutomationToggle.IsOn = !_automation.IsPaused;
+        _tray.SetPaused(_automation.IsPaused);
+        UpdateAutomationStatus();
 
         if (startMinimized)
         {
@@ -143,15 +147,41 @@ public sealed partial class MainWindow : Window
 
     private void ApplyPause(bool enabled)
     {
-        _host.Settings.Automation.Enabled = enabled;
-        _host.Save();
+        if (_automation is not null)
+        {
+            _automation.SetPaused(!enabled);
+        }
+        else
+        {
+            _host.Settings.Automation.Enabled = enabled;
+            _host.Save();
+        }
+
         _tray?.SetPaused(!enabled);
         if (AutomationToggle.IsOn != enabled)
         {
             AutomationToggle.IsOn = enabled;
         }
 
-        StatusText.Text = enabled ? "自动切换已启用" : "自动切换已暂停";
+        UpdateAutomationStatus();
+    }
+
+    private void OnAutomationStateChanged(object? sender, EventArgs e) => UpdateAutomationStatus();
+
+    private void UpdateAutomationStatus()
+    {
+        if (_automation is null)
+        {
+            return;
+        }
+
+        string state = _automation.ActiveProfile is { } profile
+            ? $"游戏 · {profile.Name}"
+            : _automation.IsPaused ? "已暂停" : "桌面";
+
+        StatusText.Text = _host.Displays.Count > 0
+            ? $"{_host.Displays.Count} 台显示器 · {state}"
+            : "未检测到显示器";
     }
 
     private void AutomationToggle_Toggled(object sender, RoutedEventArgs e)
@@ -186,6 +216,18 @@ public sealed partial class MainWindow : Window
             Log.Error("Could not persist settings during shutdown.", exception);
         }
 
+        if (_automation is not null)
+        {
+            _automation.StateChanged -= OnAutomationStateChanged;
+            _automation.Dispose();
+            _automation = null;
+        }
+
+        _vibrance?.Dispose();
+        _vibrance = null;
+        App.Automation = null;
+        App.Vibrance = null;
+
         _host.RestoreAllGamma();
         _host.Dispose();
         App.Host = null;
@@ -203,9 +245,8 @@ public sealed partial class MainWindow : Window
         {
             _host.RefreshDisplays();
             _host.ApplyDesktopGammaToAll();
-            StatusText.Text = _host.Displays.Count > 0
-                ? $"{_host.Displays.Count} 台显示器"
-                : "未检测到显示器";
+            _automation?.Reevaluate();
+            UpdateAutomationStatus();
         });
     }
 

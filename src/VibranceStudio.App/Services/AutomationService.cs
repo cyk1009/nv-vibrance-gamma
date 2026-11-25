@@ -1,0 +1,300 @@
+using Microsoft.UI.Dispatching;
+using VibranceStudio.Core.Displays;
+using VibranceStudio.Core.Gamma;
+using VibranceStudio.Core.Logging;
+using VibranceStudio.Core.Monitoring;
+using VibranceStudio.Core.Profiles;
+using VibranceStudio.Core.Vibrance;
+
+namespace VibranceStudio.App.Services;
+
+/// <summary>
+/// Switches vibrance and gamma between the desktop values and the profile that owns the
+/// foreground window. All driver writes happen on the UI thread (WinEvent callbacks and the
+/// debounce timer are both delivered there).
+/// </summary>
+public sealed class AutomationService : IDisposable
+{
+    private const int DebounceMilliseconds = 150;
+
+    private readonly AppHost _host;
+    private readonly VibranceService _vibrance;
+    private readonly ProfileStore _profileStore = new();
+    private readonly ForegroundWatcher _watcher;
+    private readonly DispatcherQueueTimer? _debounce;
+    private IntPtr _pendingWindow;
+    private bool _skipDesktopVibranceWrite;
+    private bool _disposed;
+
+    public AutomationService(AppHost host, VibranceService vibrance)
+    {
+        _host = host ?? throw new ArgumentNullException(nameof(host));
+        _vibrance = vibrance ?? throw new ArgumentNullException(nameof(vibrance));
+        Profiles = _profileStore.Load();
+
+        AdoptInitialVibrance();
+
+        DispatcherQueue? queue = DispatcherQueue.GetForCurrentThread();
+        if (queue is not null)
+        {
+            _debounce = queue.CreateTimer();
+            _debounce.Interval = TimeSpan.FromMilliseconds(DebounceMilliseconds);
+            _debounce.IsRepeating = false;
+            _debounce.Tick += OnDebounceTick;
+        }
+
+        _watcher = new ForegroundWatcher();
+        _watcher.ForegroundChanged += OnForegroundChanged;
+
+        ApplyDesktopState();
+    }
+
+    public IReadOnlyList<GameProfile> Profiles { get; private set; }
+
+    public GameProfile? ActiveProfile { get; private set; }
+
+    public bool IsPaused => !_host.Settings.Automation.Enabled;
+
+    public event EventHandler? StateChanged;
+
+    public void SetPaused(bool paused)
+    {
+        _host.Settings.Automation.Enabled = !paused;
+        _host.Save();
+
+        if (paused)
+        {
+            ActiveProfile = null;
+            ApplyDesktopState();
+        }
+        else
+        {
+            Evaluate(ProcessQuery.GetForegroundWindow());
+        }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetDesktopVibrance(double percent)
+    {
+        _host.Settings.DesktopVibrance = Math.Clamp(percent, 50, 100);
+        _host.Save();
+
+        if (ActiveProfile is null)
+        {
+            ApplyVibrance(_host.Settings.DesktopVibrance);
+        }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public bool SaveProfile(GameProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.VibrancePercent = Math.Clamp(profile.VibrancePercent, 50, 100);
+        if (profile.Gamma is not null)
+        {
+            profile.Gamma = profile.Gamma.Normalized();
+        }
+
+        var profiles = Profiles.ToList();
+        int index = profiles.FindIndex(existing => existing.Id == profile.Id);
+        if (index >= 0)
+        {
+            profiles[index] = profile;
+        }
+        else
+        {
+            profiles.Add(profile);
+        }
+
+        Profiles = ProfileStore.Sanitize(profiles);
+        bool saved = _profileStore.Save(Profiles);
+        ReloadProfiles();
+        return saved;
+    }
+
+    public bool DeleteProfile(Guid profileId)
+    {
+        Profiles = Profiles.Where(profile => profile.Id != profileId).ToList();
+        bool saved = _profileStore.Save(Profiles);
+
+        if (ActiveProfile?.Id == profileId)
+        {
+            ActiveProfile = null;
+            ApplyDesktopState();
+        }
+
+        ReloadProfiles();
+        return saved;
+    }
+
+    public void ReloadProfiles()
+    {
+        Profiles = _profileStore.Load();
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Re-evaluates the current foreground window (used after display changes).</summary>
+    public void Reevaluate()
+    {
+        if (_host.Settings.Automation.Enabled)
+        {
+            Evaluate(ProcessQuery.GetForegroundWindow());
+        }
+    }
+
+    private void AdoptInitialVibrance()
+    {
+        if (_host.Settings.VibranceInitialized || !_vibrance.IsAvailable || _vibrance.Displays.Count == 0)
+        {
+            return;
+        }
+
+        VibranceDisplay primary = _vibrance.Displays[0];
+        int level = _vibrance.CurrentLevel(primary);
+        if (level < 0)
+        {
+            // Do not guess: leaving the value uninitialized keeps the driver untouched and
+            // retries on the next start.
+            Log.Warn("Could not read the current digital vibrance level; skipping adoption.");
+            return;
+        }
+
+        double current = Math.Round(primary.LevelToPercent(level));
+        _host.Settings.DesktopVibrance = Math.Clamp(current, 50, 100);
+        _host.Settings.VibranceInitialized = true;
+        _host.Save();
+        _skipDesktopVibranceWrite = true;
+        Log.Info($"Adopted current digital vibrance as desktop value ({current:0}%, level {level}).");
+    }
+
+    private void OnForegroundChanged(object? sender, ForegroundChangedEventArgs args)
+    {
+        if (!_host.Settings.Automation.Enabled)
+        {
+            return;
+        }
+
+        _pendingWindow = args.WindowHandle;
+        if (_debounce is null)
+        {
+            Evaluate(_pendingWindow);
+            return;
+        }
+
+        _debounce.Stop();
+        _debounce.Start();
+    }
+
+    private void OnDebounceTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        Evaluate(_pendingWindow);
+    }
+
+    private void Evaluate(IntPtr window)
+    {
+        if (!_host.Settings.Automation.Enabled)
+        {
+            return;
+        }
+
+        ProcessInfo info = ProcessQuery.FromWindow(window);
+        GameProfile? match = ProfileMatcher.Find(Profiles, info.ExecutablePath, info.ProcessName);
+
+        if (match is null)
+        {
+            Deactivate();
+            return;
+        }
+
+        if (ActiveProfile?.Id == match.Id)
+        {
+            return;
+        }
+
+        Activate(match, window);
+    }
+
+    private void Activate(GameProfile profile, IntPtr window)
+    {
+        ActiveProfile = profile;
+
+        DisplayInfo? display = _host.DisplayForWindow(window);
+        string? only = _host.Settings.Automation.PrimaryDisplayOnly ? display?.DeviceName : null;
+
+        ApplyVibrance(profile.VibrancePercent, only);
+
+        GammaSettings gamma = profile.Gamma ?? _host.Settings.DesktopGamma;
+        string? gammaDevice = profile.Gamma is not null && _host.Settings.Automation.PrimaryDisplayOnly
+            ? display?.DeviceName
+            : null;
+        _host.ApplyGammaTo(gamma, gammaDevice);
+
+        profile.LastUsedUtc = DateTimeOffset.UtcNow;
+        _profileStore.Save(Profiles);
+
+        Log.Info($"Activated profile '{profile.Name}' ({profile.VibrancePercent:0}%).");
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Deactivate()
+    {
+        if (ActiveProfile is null)
+        {
+            return;
+        }
+
+        ActiveProfile = null;
+        ApplyDesktopState();
+        Log.Info("Restored desktop colour settings.");
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplyDesktopState()
+    {
+        // On the very first run we only record the existing driver level; rewriting it here
+        // would silently reset the user's desktop vibrance.
+        if (!_skipDesktopVibranceWrite)
+        {
+            ApplyVibrance(_host.Settings.DesktopVibrance);
+        }
+
+        _skipDesktopVibranceWrite = false;
+        _host.ApplyDesktopGammaToAll();
+    }
+
+    private void ApplyVibrance(double percent, string? onlyDeviceName = null)
+    {
+        if (!_vibrance.IsAvailable)
+        {
+            return;
+        }
+
+        if (!_vibrance.SetPercent(percent, onlyDeviceName))
+        {
+            Log.Warn($"Could not set digital vibrance to {percent:0}%.");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _watcher.ForegroundChanged -= OnForegroundChanged;
+        _watcher.Dispose();
+
+        if (_debounce is not null)
+        {
+            _debounce.Stop();
+            _debounce.Tick -= OnDebounceTick;
+        }
+
+        ApplyDesktopState();
+    }
+}

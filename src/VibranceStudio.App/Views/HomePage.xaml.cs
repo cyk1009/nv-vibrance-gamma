@@ -15,6 +15,11 @@ public sealed partial class HomePage : Page
             host.DisplaysChanged += OnDisplaysChanged;
         }
 
+        if (App.Automation is { } automation)
+        {
+            automation.StateChanged += OnAutomationChanged;
+        }
+
         Loaded += (_, _) => Refresh();
         Unloaded += (_, _) =>
         {
@@ -22,7 +27,24 @@ public sealed partial class HomePage : Page
             {
                 current.DisplaysChanged -= OnDisplaysChanged;
             }
+
+            if (App.Automation is { } automation)
+            {
+                automation.StateChanged -= OnAutomationChanged;
+            }
         };
+    }
+
+    private void OnAutomationChanged(object? sender, EventArgs e)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            Refresh();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(Refresh);
+        }
     }
 
     private void OnDisplaysChanged(object? sender, IReadOnlyList<DisplayInfo> displays)
@@ -45,7 +67,16 @@ public sealed partial class HomePage : Page
             return;
         }
 
-        BackendText.Text = "NVIDIA · P3 阶段接入";
+        if (App.Vibrance is { } vibrance)
+        {
+            BackendText.Text = vibrance.IsAvailable
+                ? $"{vibrance.GpuName} · 驱动 {vibrance.DriverVersion}"
+                : $"不可用 — {vibrance.ErrorMessage}";
+        }
+        else
+        {
+            BackendText.Text = "检测中…";
+        }
         DisplaysText.Text = host.Displays.Count == 0
             ? "未检测到显示器"
             : string.Join("；", host.Displays.Select(display => $"{display.DisplayLabel} · {display.ResolutionLabel}"));
@@ -60,5 +91,9 @@ public sealed partial class HomePage : Page
         HdrText.Text = host.Displays.Any(display => display.Hdr.IsAdvancedColorEnabled)
             ? "有显示器处于 HDR / 高级颜色"
             : "全部 SDR";
+
+        ActiveProfileText.Text = App.Automation?.ActiveProfile is { } profile
+            ? $"{profile.Name}（振动 {profile.VibrancePercent:0}%）"
+            : App.Automation?.IsPaused == true ? "已暂停" : "桌面设置";
     }
 }

@@ -67,18 +67,6 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="接下来" Style="{StaticResource SectionTitleTextStyle}" />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="游戏档案已可用：按可执行文件匹配前台窗口，进入游戏时套用游戏内振动与伽马，切走或切回本应用时恢复桌面设置。首次启动会采纳当前驱动振动值，不会覆盖你的设置。"
-                               Style="{StaticResource MutedCaptionTextStyle}" />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="下一步（P4）：设置页接线（开机自启、关闭到托盘、HDR 强制）、中英双语资源、伽马自动修复与自包含发布包。窗口右上角的开关可随时暂停自动切换，关闭窗口会隐藏到通知区域。"
-                               Style="{StaticResource MutedCaptionTextStyle}" />
-                </StackPanel>
-            </Border>
-
         </StackPanel>
     </ScrollViewer>
 </Page>

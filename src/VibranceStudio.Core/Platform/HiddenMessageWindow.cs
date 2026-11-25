@@ -94,6 +94,9 @@ public sealed class HiddenMessageWindow : IDisposable
     /// <summary>Raised when another instance asks this one to show its window.</summary>
     public event EventHandler? ShowRequested;
 
+    /// <summary>Raised with the hotkey id registered through <see cref="GlobalHotKey"/>.</summary>
+    public event EventHandler<int>? HotKeyPressed;
+
     public static IntPtr FindExisting(string className = DefaultClassName)
     {
         return NativeMethods.FindWindowW(className, null);
@@ -157,6 +160,10 @@ public sealed class HiddenMessageWindow : IDisposable
 
             case NativeMethods.WmShowRequested:
                 ShowRequested?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case NativeMethods.WmHotKey:
+                HotKeyPressed?.Invoke(this, (int)wParam);
                 break;
 
             case NativeMethods.WmClose:

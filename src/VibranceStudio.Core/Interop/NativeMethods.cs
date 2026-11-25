@@ -14,6 +14,7 @@ internal static class NativeMethods
     public const int WmPowerBroadcast = 0x0218;
     public const int WmDeviceChange = 0x0219;
     public const int WmContextMenu = 0x007B;
+    public const int WmHotKey = 0x0312;
 
     public const int WmApp = 0x8000;
     public const int WmTrayCallback = WmApp + 1;
@@ -159,6 +160,14 @@ internal static class NativeMethods
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr GetModuleHandleW(string? moduleName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint virtualKey);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();

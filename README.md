@@ -70,7 +70,8 @@ python3 scripts/validate-xaml.py
 .\scripts\publish-local.ps1
 # 产物
 C:\Tools\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
-C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip
+C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip   # 免安装 zip
+C:\Tools\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.0.exe  # 安装包
 ```
 
 ### 3. Windows：常规构建

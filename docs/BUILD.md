@@ -40,6 +40,22 @@ WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此�
 脚本会：复制源码（排除 bin/obj/.git）到 `C:\Tools\vibrance-studio-build\src`、
 按需复制 Windows .NET SDK 到 `dotnet\`、使用本地 NuGet 缓存完成 `dotnet publish -r win-x64 --self-contained true`。
 
+### 安装包（Inno Setup 7）
+
+```powershell
+# 一次性安装编译器（可装到用户目录，无需管理员）
+# https://jrsoftware.org/isdl.php  ->  innosetup-7.1.1-x64.exe
+
+ISCC.exe installer\VibranceStudio.iss `
+    /DSourceDir=C:\Tools\vibrance-studio-build\dist\win-x64 `
+    /DOutputDir=C:\Tools\vibrance-studio-build\installer `
+    /DIconFile=C:\Tools\vibrance-studio-build\AppIcon.ico `
+    /DMyAppVersion=1.0.0
+```
+
+安装包按用户安装（`PrivilegesRequired=lowest`，`{localappdata}\Programs\VibranceStudio`），
+可选桌面快捷方式与「登录时启动」，卸载时保留 `%LOCALAPPDATA%\VibranceStudio` 里的设置。
+
 ### 硬件自检命令
 
 ```powershell

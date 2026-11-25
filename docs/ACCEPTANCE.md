@@ -61,6 +61,9 @@
 - [x] 自动修复：5 秒校验 ramp，被覆盖时重放
 - [x] 主题：跟随系统 / 浅色 / 深色，立即生效并记忆
 - [x] 打开日志文件夹、重置全部设置
+- [x] 全局热键 `Ctrl+Alt+V` 暂停/恢复自动切换
+- [x] 托盘气泡：后端不可用时启动提示
+- [x] Inno Setup 安装包脚本与编译产物（按用户安装、可选自启、卸载保留设置）
 - [ ] 中/英资源切换（当前仅中文资源，英文待补）
 - [ ] 旧版 `%APPDATA%\vibranceGUI` 档案导入
 - [x] 自包含发布包实机运行确认（234 MB，`C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip`）

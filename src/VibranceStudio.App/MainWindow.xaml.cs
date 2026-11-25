@@ -8,6 +8,7 @@ using VibranceStudio.App.Services;
 using VibranceStudio.App.Views;
 using VibranceStudio.Core;
 using VibranceStudio.Core.Logging;
+using VibranceStudio.Core.Platform;
 using VibranceStudio.Core.Profiles;
 using Windows.Graphics;
 
@@ -19,6 +20,7 @@ public sealed partial class MainWindow : Window
     private TrayService? _tray;
     private VibranceService? _vibrance;
     private AutomationService? _automation;
+    private GlobalHotKey? _pauseHotKey;
     private bool _forceClose;
 
     public MainWindow()
@@ -61,6 +63,13 @@ public sealed partial class MainWindow : Window
         _tray.SetPaused(_automation.IsPaused);
         UpdateAutomationStatus();
         ApplyThemeSetting();
+
+        _tray.MessageWindow.HotKeyPressed += OnHotKeyPressed;
+        _pauseHotKey = new GlobalHotKey(_tray.MessageWindow.Handle, 1, GlobalHotKey.ModControl | GlobalHotKey.ModAlt, 0x56);
+        if (!_vibrance.IsAvailable)
+        {
+            _tray.ShowBalloon("数字振动不可用", _vibrance.ErrorMessage, error: true);
+        }
 
         if (startMinimized)
         {
@@ -170,6 +179,14 @@ public sealed partial class MainWindow : Window
 
     private void OnAutomationStateChanged(object? sender, EventArgs e) => UpdateAutomationStatus();
 
+    private void OnHotKeyPressed(object? sender, int id)
+    {
+        if (id == 1)
+        {
+            AutomationToggle.IsOn = !AutomationToggle.IsOn;
+        }
+    }
+
     private void ApplyThemeSetting()
     {
         if (Content is not FrameworkElement root)
@@ -249,6 +266,8 @@ public sealed partial class MainWindow : Window
         _host.Dispose();
         App.Host = null;
 
+        _pauseHotKey?.Dispose();
+        _pauseHotKey = null;
         _tray?.Dispose();
         _tray = null;
         AppWindow.Closing -= OnWindowClosing;

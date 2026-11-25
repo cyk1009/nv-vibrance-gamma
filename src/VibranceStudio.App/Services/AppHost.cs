@@ -87,13 +87,17 @@ public sealed class AppHost : IDisposable
 
     public void RestoreAllGamma() => _gammaService.RestoreAll();
 
-    /// <summary>Re-applies saved desktop gamma, e.g. after a display change or at startup.</summary>
-    public void ApplyDesktopGammaToAll()
+    /// <summary>
+    /// Re-applies saved desktop gamma. <paramref name="restoreNeutral"/> writes the captured
+    /// Windows baseline back when the desktop setting is neutral; use it when leaving a game
+    /// profile so an override cannot linger. At startup it stays false to avoid fighting Night Light.
+    /// </summary>
+    public void ApplyDesktopGammaToAll(bool restoreNeutral = false)
     {
         foreach (DisplayInfo display in Displays)
         {
             GammaSettings settings = Settings.GammaFor(display.DeviceName);
-            if (!settings.Enabled)
+            if (!settings.Enabled || (settings.IsNeutral && restoreNeutral))
             {
                 _gammaService.Restore(display);
                 continue;

@@ -201,37 +201,33 @@ public sealed partial class GamesPage : Page
         GameProfile profile = item.Profile.Clone();
 
         var nameBox = new TextBox { Header = "名称", Text = profile.Name };
-        var vibrance = new Slider
-        {
-            Header = $"游戏内数字振动（{profile.VibrancePercent:0}%）",
-            Minimum = 50,
-            Maximum = 100,
-            StepFrequency = 1,
-            Value = profile.VibrancePercent,
-        };
-        vibrance.ValueChanged += (_, _) =>
-            vibrance.Header = $"游戏内数字振动（{vibrance.Value:0}%）";
+        var vibrance = BuildSliderWithNumber(
+            "游戏内数字振动（%）",
+            minimum: 50,
+            maximum: 100,
+            step: 1,
+            value: profile.VibrancePercent,
+            decimals: 0);
 
         var enabled = new ToggleSwitch { Header = "启用", IsOn = profile.Enabled };
         var gammaToggle = new ToggleSwitch { Header = "覆盖伽马（否则使用桌面伽马）", IsOn = profile.Gamma is not null };
-        var gammaSlider = new Slider
-        {
-            Header = "伽马",
-            Minimum = 0.5,
-            Maximum = 3.0,
-            StepFrequency = 0.01,
-            Value = profile.Gamma?.Gamma ?? 1.0,
-            IsEnabled = profile.Gamma is not null,
-        };
-        gammaToggle.Toggled += (_, _) => gammaSlider.IsEnabled = gammaToggle.IsOn;
+        var gamma = BuildSliderWithNumber(
+            "伽马",
+            minimum: 0.5,
+            maximum: 3,
+            step: 0.01,
+            value: profile.Gamma?.Gamma ?? 1.0,
+            decimals: 2);
+        gamma.Slider.IsEnabled = profile.Gamma is not null;
+        gammaToggle.Toggled += (_, _) => gamma.Slider.IsEnabled = gammaToggle.IsOn;
 
         var panel = new StackPanel { Spacing = 12, MinWidth = 400 };
         panel.Children.Add(nameBox);
         panel.Children.Add(new TextBlock { Text = profile.ExecutablePath, TextWrapping = TextWrapping.Wrap, Opacity = 0.7 });
         panel.Children.Add(enabled);
-        panel.Children.Add(vibrance);
+        panel.Children.Add(vibrance.Row);
         panel.Children.Add(gammaToggle);
-        panel.Children.Add(gammaSlider);
+        panel.Children.Add(gamma.Row);
 
         var dialog = new ContentDialog
         {
@@ -259,10 +255,10 @@ public sealed partial class GamesPage : Page
         profile.Name = string.IsNullOrWhiteSpace(nameBox.Text)
             ? Path.GetFileNameWithoutExtension(profile.ExecutablePath)
             : nameBox.Text.Trim();
-        profile.VibrancePercent = vibrance.Value;
+        profile.VibrancePercent = vibrance.Slider.Value;
         profile.Enabled = enabled.IsOn;
         profile.Gamma = gammaToggle.IsOn
-            ? new GammaSettings { Gamma = gammaSlider.Value }
+            ? new GammaSettings { Gamma = Math.Round(gamma.Slider.Value, 2) }
             : null;
 
         _automation.SaveProfile(profile);
@@ -276,6 +272,74 @@ public sealed partial class GamesPage : Page
         }
 
         _automation.DeleteProfile(item.Profile.Id);
+    }
+
+    private sealed record SliderRow(Slider Slider, NumberBox Box, Grid Row);
+
+    /// <summary>A slider paired with a number box so exact values can be typed.</summary>
+    private static SliderRow BuildSliderWithNumber(
+        string header,
+        double minimum,
+        double maximum,
+        double step,
+        double value,
+        int decimals)
+    {
+        var slider = new Slider
+        {
+            Header = header,
+            Minimum = minimum,
+            Maximum = maximum,
+            StepFrequency = step,
+            Value = value,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        var box = new NumberBox
+        {
+            Minimum = minimum,
+            Maximum = maximum,
+            SmallChange = step,
+            Value = value,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            Width = 104,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        bool syncing = false;
+        slider.ValueChanged += (_, _) =>
+        {
+            if (syncing)
+            {
+                return;
+            }
+
+            syncing = true;
+            box.Value = Math.Round(slider.Value, decimals);
+            syncing = false;
+        };
+
+        box.ValueChanged += (_, _) =>
+        {
+            if (syncing || double.IsNaN(box.Value))
+            {
+                return;
+            }
+
+            syncing = true;
+            slider.Value = Math.Clamp(box.Value, minimum, maximum);
+            syncing = false;
+        };
+
+        var row = new Grid { ColumnSpacing = 8 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(slider, 0);
+        Grid.SetColumn(box, 1);
+        row.Children.Add(slider);
+        row.Children.Add(box);
+
+        return new SliderRow(slider, box, row);
     }
 
     private sealed class ProcessOption

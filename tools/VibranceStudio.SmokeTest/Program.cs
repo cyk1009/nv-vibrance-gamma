@@ -32,7 +32,7 @@ internal static class Program
             return 0;
         }
 
-        string[] supported = { "--list-displays", "--gamma-test", "--vibrance-test", "--vibrance-probe", "--vibrance-info", "--vibrance-set", "--restore-baseline", "--all" };
+        string[] supported = { "--list-displays", "--gamma-test", "--gamma-info", "--vibrance-test", "--vibrance-probe", "--vibrance-info", "--vibrance-set", "--restore-baseline", "--all" };
         for (int index = 0; index < args.Length; index++)
         {
             string argument = args[index];
@@ -54,6 +54,11 @@ internal static class Program
         if (HasFlag(args, "--list-displays") || HasFlag(args, "--all"))
         {
             failures += ListDisplays();
+        }
+
+        if (HasFlag(args, "--gamma-info"))
+        {
+            failures += GammaInfo();
         }
 
         if (HasFlag(args, "--gamma-test") || HasFlag(args, "--all"))
@@ -128,6 +133,31 @@ internal static class Program
             {
                 Console.WriteLine($"      path      : {display.MonitorPath}");
             }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Read-only snapshot of the current gamma ramp mid-tones.</summary>
+    private static int GammaInfo()
+    {
+        Console.WriteLine();
+        Console.WriteLine("== gamma info ==");
+        IReadOnlyList<DisplayInfo> displays = new DisplayService().Refresh();
+        using var access = new GdiGammaRampAccess();
+
+        foreach (DisplayInfo display in displays)
+        {
+            GammaRamp? ramp = access.Read(display.DeviceName);
+            if (ramp is null)
+            {
+                Console.WriteLine($"  {display.DeviceName}: unreadable");
+                continue;
+            }
+
+            Console.WriteLine(
+                $"  {display.DeviceName}: identity={ramp.IsIdentity()} " +
+                $"midtone R={ramp[0, 128] / 257.0:0.0}% G={ramp[1, 128] / 257.0:0.0}% B={ramp[2, 128] / 257.0:0.0}%");
         }
 
         return 0;
@@ -384,6 +414,7 @@ internal static class Program
         Console.WriteLine();
         Console.WriteLine("  --list-displays   Enumerate monitors, modes and HDR/ACM state");
         Console.WriteLine("  --gamma-test      Apply a test ramp, verify read-back, restore baseline");
+        Console.WriteLine("  --gamma-info      Read-only gamma ramp snapshot");
         Console.WriteLine("  --vibrance-test   Read NVIDIA DVC info, set 80%, verify, restore");
         Console.WriteLine("  --vibrance-probe  Step through percentages and print read-back values");
         Console.WriteLine("  --vibrance-info   Read-only vibrance snapshot");

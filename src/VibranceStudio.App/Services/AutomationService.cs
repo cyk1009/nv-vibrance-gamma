@@ -65,7 +65,7 @@ public sealed class AutomationService : IDisposable
         if (paused)
         {
             ActiveProfile = null;
-            ApplyDesktopState();
+            ApplyDesktopState(restoreNeutralGamma: true);
         }
         else
         {
@@ -247,12 +247,12 @@ public sealed class AutomationService : IDisposable
         }
 
         ActiveProfile = null;
-        ApplyDesktopState();
-        Log.Info("Restored desktop colour settings.");
+        ApplyDesktopState(restoreNeutralGamma: true);
+        Log.Info("Restored desktop colour settings (vibrance + gamma).");
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void ApplyDesktopState()
+    private void ApplyDesktopState(bool restoreNeutralGamma = false)
     {
         // On the very first run we only record the existing driver level; rewriting it here
         // would silently reset the user's desktop vibrance.
@@ -262,7 +262,7 @@ public sealed class AutomationService : IDisposable
         }
 
         _skipDesktopVibranceWrite = false;
-        _host.ApplyDesktopGammaToAll();
+        _host.ApplyDesktopGammaToAll(restoreNeutralGamma);
     }
 
     private void ApplyVibrance(double percent, string? onlyDeviceName = null)
@@ -295,6 +295,6 @@ public sealed class AutomationService : IDisposable
             _debounce.Tick -= OnDebounceTick;
         }
 
-        ApplyDesktopState();
+        ApplyDesktopState(restoreNeutralGamma: true);
     }
 }

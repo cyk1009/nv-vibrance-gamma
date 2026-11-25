@@ -76,3 +76,34 @@ public class ProfileMatcherTests
         Assert.Equal(string.Empty, ProfileMatcher.StripExtension(null));
     }
 }
+
+public class ProfileMatcherTitleTests
+{
+    [Fact]
+    public void WindowTitleMatchesWhenProcessInfoIsUnavailable()
+    {
+        var profile = new GameProfile
+        {
+            Name = "EscapeFromTarkov",
+            ExecutablePath = @"D:\Games\EscapeFromTarkov.exe",
+            ProcessName = "EscapeFromTarkov",
+            Enabled = true,
+        };
+
+        GameProfile? match = ProfileMatcher.Find(
+            new[] { profile },
+            executablePath: string.Empty,
+            processName: string.Empty,
+            windowTitle: "EscapeFromTarkov");
+
+        Assert.NotNull(match);
+        Assert.Equal("EscapeFromTarkov", match!.Name);
+    }
+
+    [Fact]
+    public void UnrelatedWindowTitleDoesNotMatch()
+    {
+        var profile = new GameProfile { Name = "CS2", ProcessName = "cs2", Enabled = true };
+        Assert.Null(ProfileMatcher.Find(new[] { profile }, null, null, "记事本"));
+    }
+}

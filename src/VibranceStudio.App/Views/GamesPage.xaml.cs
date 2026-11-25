@@ -4,9 +4,10 @@ using Microsoft.UI.Xaml.Controls;
 using VibranceStudio.App.Services;
 using VibranceStudio.App.ViewModels;
 using VibranceStudio.Core.Gamma;
+using VibranceStudio.Core.Logging;
 using VibranceStudio.Core.Monitoring;
+using VibranceStudio.Core.Platform;
 using VibranceStudio.Core.Profiles;
-using Windows.Storage.Pickers;
 using WinRT.Interop;
 
 namespace VibranceStudio.App.Views;
@@ -85,6 +86,19 @@ public sealed partial class GamesPage : Page
 
     private async void AddButton_Click(object sender, RoutedEventArgs e)
     {
+        try
+        {
+            await ShowAddDialogAsync();
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Add game dialog failed.", exception);
+            await ShowErrorAsync("添加游戏失败", exception.Message);
+        }
+    }
+
+    private async Task ShowAddDialogAsync()
+    {
         if (_automation is null)
         {
             return;
@@ -127,16 +141,20 @@ public sealed partial class GamesPage : Page
         };
 
         string? pickedPath = null;
-        browseButton.Click += async (_, _) =>
+        browseButton.Click += (_, _) =>
         {
-            var picker = new FileOpenPicker();
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.HostWindow));
-            picker.FileTypeFilter.Add(".exe");
-            Windows.Storage.StorageFile? file = await picker.PickSingleFileAsync();
-            if (file is not null)
+            try
             {
-                pickedPath = file.Path;
-                dialog.Hide();
+                string? path = FileDialog.PickExecutable(WindowNative.GetWindowHandle(App.HostWindow));
+                if (!string.IsNullOrEmpty(path))
+                {
+                    pickedPath = path;
+                    dialog.Hide();
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Executable picker failed.", exception);
             }
         };
 
@@ -172,9 +190,12 @@ public sealed partial class GamesPage : Page
             Name = name,
             ExecutablePath = executablePath,
             ProcessName = name,
-            VibrancePercent = 100,
+            VibrancePercent = 50,
             Enabled = true,
         });
+
+        // If the game is already in the foreground, apply the new profile immediately.
+        _automation.Reevaluate();
     }
 
     private void Enabled_Toggled(object sender, RoutedEventArgs e)
@@ -192,6 +213,19 @@ public sealed partial class GamesPage : Page
     }
 
     private async void Edit_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ShowEditDialogAsync(sender);
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Edit game dialog failed.", exception);
+            await ShowErrorAsync("编辑游戏失败", exception.Message);
+        }
+    }
+
+    private async Task ShowEditDialogAsync(object sender)
     {
         if (_automation is null || sender is not FrameworkElement { DataContext: GameProfileItem item })
         {
@@ -262,6 +296,23 @@ public sealed partial class GamesPage : Page
             : null;
 
         _automation.SaveProfile(profile);
+    }
+
+    private async Task ShowErrorAsync(string title, string message)
+    {
+        if (Content?.XamlRoot is null)
+        {
+            return;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            Title = title,
+            Content = message,
+            CloseButtonText = "确定",
+        };
+        await dialog.ShowAsync();
     }
 
     private void Delete_Click(object sender, RoutedEventArgs e)

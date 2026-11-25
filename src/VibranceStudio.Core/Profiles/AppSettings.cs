@@ -23,6 +23,13 @@ public enum AppTheme
     Dark = 2,
 }
 
+public enum HotkeyPreset
+{
+    None = 0,
+    CtrlAltV = 1,
+    CtrlAltG = 2,
+}
+
 /// <summary>Automatic game-profile switching options.</summary>
 public sealed class AutomationSettings
 {
@@ -56,6 +63,9 @@ public sealed class AppSettings
     public AppLanguage Language { get; set; } = AppLanguage.System;
 
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>Shortcut that toggles automation; change applies immediately.</summary>
+    public HotkeyPreset Hotkey { get; set; } = HotkeyPreset.CtrlAltV;
 
     public AutomationSettings Automation { get; set; } = new();
 

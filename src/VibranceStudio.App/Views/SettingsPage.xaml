@@ -152,6 +152,25 @@
                             <ColumnDefinition Width="220" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2">
+                            <TextBlock Text="暂停快捷键" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="立即生效；用于暂停/恢复自动切换。" Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ComboBox x:Name="HotkeyCombo" Grid.Column="1" HorizontalAlignment="Stretch"
+                                  SelectionChanged="HotkeyCombo_SelectionChanged">
+                            <ComboBoxItem Content="关闭" />
+                            <ComboBoxItem Content="Ctrl+Alt+V" />
+                            <ComboBoxItem Content="Ctrl+Alt+G" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
                             <TextBlock Text="界面语言" Style="{StaticResource SettingRowTitleTextStyle}" />
                             <TextBlock Text="当前版本仅提供中文资源，英文资源将在后续版本补齐。"
                                        Style="{StaticResource MutedCaptionTextStyle}" />

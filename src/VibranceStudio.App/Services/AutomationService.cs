@@ -91,6 +91,7 @@ public sealed class AutomationService : IDisposable
     public bool SaveProfile(GameProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        bool wasActive = ActiveProfile?.Id == profile.Id;
         profile.VibrancePercent = Math.Clamp(profile.VibrancePercent, 50, 100);
         if (profile.Gamma is not null)
         {
@@ -111,6 +112,15 @@ public sealed class AutomationService : IDisposable
         Profiles = ProfileStore.Sanitize(profiles);
         bool saved = _profileStore.Save(Profiles);
         ReloadProfiles();
+
+        // Editing the profile that is currently active must take effect immediately.
+        if (wasActive && Profiles.FirstOrDefault(existing => existing.Id == profile.Id) is { } updated)
+        {
+            ActiveProfile = updated;
+            ApplyProfileValues(updated, ProcessQuery.GetForegroundWindow());
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         return saved;
     }
 
@@ -200,8 +210,21 @@ public sealed class AutomationService : IDisposable
             return;
         }
 
+        try
+        {
+            EvaluateCore(window);
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Automatic profile evaluation failed.", exception);
+        }
+    }
+
+    private void EvaluateCore(IntPtr window)
+    {
+
         ProcessInfo info = ProcessQuery.FromWindow(window);
-        GameProfile? match = ProfileMatcher.Find(Profiles, info.ExecutablePath, info.ProcessName);
+        GameProfile? match = ProfileMatcher.Find(Profiles, info.ExecutablePath, info.ProcessName, info.WindowTitle);
 
         if (match is null)
         {
@@ -220,7 +243,17 @@ public sealed class AutomationService : IDisposable
     private void Activate(GameProfile profile, IntPtr window)
     {
         ActiveProfile = profile;
+        ApplyProfileValues(profile, window);
 
+        profile.LastUsedUtc = DateTimeOffset.UtcNow;
+        _profileStore.Save(Profiles);
+
+        Log.Info($"Activated profile '{profile.Name}' ({profile.VibrancePercent:0}%).");
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplyProfileValues(GameProfile profile, IntPtr window)
+    {
         DisplayInfo? display = _host.DisplayForWindow(window);
         string? only = _host.Settings.Automation.PrimaryDisplayOnly ? display?.DeviceName : null;
 
@@ -231,12 +264,6 @@ public sealed class AutomationService : IDisposable
             ? display?.DeviceName
             : null;
         _host.ApplyGammaTo(gamma, gammaDevice);
-
-        profile.LastUsedUtc = DateTimeOffset.UtcNow;
-        _profileStore.Save(Profiles);
-
-        Log.Info($"Activated profile '{profile.Name}' ({profile.VibrancePercent:0}%).");
-        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void Deactivate()

@@ -39,6 +39,7 @@ public sealed partial class SettingsPage : Page
             AutoRepairToggle.IsOn = settings.AutoRepairGamma;
             HdrToggle.IsOn = settings.ApplyGammaInHdr;
             ThemeCombo.SelectedIndex = (int)settings.Theme;
+            HotkeyCombo.SelectedIndex = (int)settings.Hotkey;
             DataPathText.Text = $"配置与日志：{AppPaths.DataDirectory}";
         }
         finally
@@ -139,6 +140,21 @@ public sealed partial class SettingsPage : Page
 
         host.Settings.ApplyGammaInHdr = HdrToggle.IsOn;
         host.Save();
+    }
+
+    private void HotkeyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || Host is not { } host)
+        {
+            return;
+        }
+
+        host.Settings.Hotkey = (HotkeyPreset)HotkeyCombo.SelectedIndex;
+        host.Save();
+        App.HostWindow?.ReloadHotKey();
+        ShowStatus(HotkeyCombo.SelectedIndex == 0
+            ? "已关闭暂停快捷键。"
+            : $"暂停快捷键已设为 {((ComboBoxItem)HotkeyCombo.SelectedItem).Content}。", InfoBarSeverity.Success);
     }
 
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

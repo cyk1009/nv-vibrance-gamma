@@ -6,7 +6,7 @@ using VibranceStudio.Core.Interop;
 
 namespace VibranceStudio.Core.Monitoring;
 
-public sealed record ProcessInfo(uint ProcessId, string ProcessName, string ExecutablePath)
+public sealed record ProcessInfo(uint ProcessId, string ProcessName, string ExecutablePath, string WindowTitle = "")
 {
     public bool HasPath => !string.IsNullOrEmpty(ExecutablePath);
 }
@@ -27,7 +27,8 @@ public static class ProcessQuery
         }
 
         NativeMethods.GetWindowThreadProcessId(hwnd, out uint processId);
-        return FromProcessId(processId);
+        ProcessInfo info = FromProcessId(processId);
+        return info with { WindowTitle = GetWindowTitle(hwnd) };
     }
 
     public static ProcessInfo FromProcessId(uint processId)
@@ -67,6 +68,25 @@ public static class ProcessQuery
         }
 
         return result.Values.OrderBy(info => info.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public static string GetWindowTitle(IntPtr hwnd)
+    {
+        try
+        {
+            int length = NativeMethods.GetWindowTextLengthW(hwnd);
+            if (length <= 0)
+            {
+                return string.Empty;
+            }
+
+            var buffer = new StringBuilder(length + 1);
+            return NativeMethods.GetWindowTextW(hwnd, buffer, buffer.Capacity) > 0 ? buffer.ToString() : string.Empty;
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
     }
 
     public static string GetExecutablePath(uint processId)

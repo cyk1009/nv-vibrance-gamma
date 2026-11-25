@@ -65,7 +65,7 @@ public sealed partial class MainWindow : Window
         ApplyThemeSetting();
 
         _tray.MessageWindow.HotKeyPressed += OnHotKeyPressed;
-        _pauseHotKey = new GlobalHotKey(_tray.MessageWindow.Handle, 1, GlobalHotKey.ModControl | GlobalHotKey.ModAlt, 0x56);
+        RegisterHotKeyFromSettings();
         if (!_vibrance.IsAvailable)
         {
             _tray.ShowBalloon("数字振动不可用", _vibrance.ErrorMessage, error: true);
@@ -178,6 +178,26 @@ public sealed partial class MainWindow : Window
     }
 
     private void OnAutomationStateChanged(object? sender, EventArgs e) => UpdateAutomationStatus();
+
+    public void ReloadHotKey() => RegisterHotKeyFromSettings();
+
+    private void RegisterHotKeyFromSettings()
+    {
+        _pauseHotKey?.Dispose();
+        _pauseHotKey = null;
+
+        if (_tray is null || _host.Settings.Hotkey == HotkeyPreset.None)
+        {
+            return;
+        }
+
+        uint virtualKey = _host.Settings.Hotkey == HotkeyPreset.CtrlAltG ? 0x47u : 0x56u;
+        _pauseHotKey = new GlobalHotKey(
+            _tray.MessageWindow.Handle,
+            1,
+            GlobalHotKey.ModControl | GlobalHotKey.ModAlt,
+            virtualKey);
+    }
 
     private void OnHotKeyPressed(object? sender, int id)
     {

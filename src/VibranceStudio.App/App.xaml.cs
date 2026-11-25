@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using VibranceStudio.App.Services;
 using VibranceStudio.Core;
 using VibranceStudio.Core.Logging;
 using VibranceStudio.Core.Platform;
@@ -15,6 +16,9 @@ public partial class App : Application
     }
 
     public static MainWindow? HostWindow { get; private set; }
+
+    /// <summary>Shared composition root created by the main window.</summary>
+    public static AppHost? Host { get; internal set; }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {

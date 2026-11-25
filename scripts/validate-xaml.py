@@ -57,6 +57,7 @@ BUILTIN_RESOURCES = {
     "XamlControlsResources",
     "ControlCornerRadius",
     "OverlayCornerRadius",
+    "AccentButtonStyle",
 }
 
 ERRORS: list[str] = []

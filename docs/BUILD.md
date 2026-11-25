@@ -77,6 +77,8 @@ bash scripts/verify-windows-from-wsl.sh
 
 另外，WSL 的 9p 共享区分大小写，而 WinUI XAML 编译器会请求小写的 `genxbf.dll`；脚本会自动在 NuGet 缓存里补一份同名副本。
 
+**不要直接从 `\\wsl.localhost\...` 运行 WinUI 应用**：Windows 会阻止从网络路径加载部分原生 DLL（实测 `mt.exe`、WinUI 应用的启动均受影响）。请把 `dist\win-x64\` 复制到本地磁盘（如 `C:\Tools\VibranceStudio`）后再运行。
+
 ## 常见问题
 
 | 现象 | 处理 |

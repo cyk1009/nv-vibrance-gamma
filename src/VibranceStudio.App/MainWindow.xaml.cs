@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        App.Host = _host;
         InitializeComponent();
 
         Title = AppPaths.ProductName;
@@ -43,9 +44,17 @@ public sealed partial class MainWindow : Window
         _tray.ExitRequested += (_, _) => ExitApplication();
         _tray.PauseChanged += (_, _) => ApplyPause(!_tray.IsPaused);
 
+        _tray.MessageWindow.DisplayChanged += OnDisplayTopologyChanged;
+        _tray.MessageWindow.DeviceChanged += OnDisplayTopologyChanged;
+        _tray.MessageWindow.PowerResumed += OnDisplayTopologyChanged;
+
         AutomationToggle.IsOn = _host.Settings.Automation.Enabled;
         _tray.SetPaused(!_host.Settings.Automation.Enabled);
-        StatusText.Text = "等待后端初始化";
+
+        _host.ApplyDesktopGammaToAll();
+        StatusText.Text = _host.Displays.Count > 0
+            ? $"{_host.Displays.Count} 台显示器"
+            : "未检测到显示器";
 
         if (startMinimized)
         {
@@ -160,6 +169,14 @@ public sealed partial class MainWindow : Window
     private void ExitApplication()
     {
         _forceClose = true;
+
+        if (_tray is not null)
+        {
+            _tray.MessageWindow.DisplayChanged -= OnDisplayTopologyChanged;
+            _tray.MessageWindow.DeviceChanged -= OnDisplayTopologyChanged;
+            _tray.MessageWindow.PowerResumed -= OnDisplayTopologyChanged;
+        }
+
         try
         {
             _host.Save();
@@ -169,11 +186,27 @@ public sealed partial class MainWindow : Window
             Log.Error("Could not persist settings during shutdown.", exception);
         }
 
+        _host.RestoreAllGamma();
+        _host.Dispose();
+        App.Host = null;
+
         _tray?.Dispose();
         _tray = null;
         AppWindow.Closing -= OnWindowClosing;
         Close();
         Application.Current.Exit();
+    }
+
+    private void OnDisplayTopologyChanged(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _host.RefreshDisplays();
+            _host.ApplyDesktopGammaToAll();
+            StatusText.Text = _host.Displays.Count > 0
+                ? $"{_host.Displays.Count} 台显示器"
+                : "未检测到显示器";
+        });
     }
 
     private void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)

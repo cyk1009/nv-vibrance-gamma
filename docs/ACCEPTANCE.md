@@ -25,13 +25,16 @@
 
 ## P1（显示器与伽马内核）
 
-- [ ] `run-smoke.ps1 --list-displays`：列出每台显示器的设备名、友好名、分辨率、HDR/ACM 状态
-- [ ] `run-smoke.ps1 --gamma-test`：基线读取 → 应用 gamma 1.2 → 读回一致 → 恢复基线
-- [ ] 拔插显示器 / 改变分辨率后，应用自动刷新列表
-- [ ] `GammaService` 失败路径：强制写入非法 ramp 时能回滚并记录
+- [x] `--list-displays`：识别 `Q24G4`（AOC），2560×1440 @ 180 Hz，主屏，`SDR（支持高级颜色）`，monitor path 正确
+- [x] `--gamma-test`：基线读取 → 应用 gamma 1.2 + 亮度 5 → 读回逐项一致 → 恢复基线，PASS
+- [x] `GammaService` 单元测试覆盖：HDR 跳过、读回失败回滚、禁用恢复、基线跨实例复用（57/57 通过）
+- [ ] 拔插显示器 / 改变分辨率后由 UI 自动刷新（已接 `WM_DISPLAYCHANGE`，待 UI 实机确认）
 
 ## P2（伽马界面）
 
+- [x] 伽马页已实现：显示器下拉、6 个参数滑块、RGB 展开区、曲线控件、LUT 渐变预览、恢复默认
+- [x] C# + XAML 编译通过（0 warning / 0 error）
+- [ ] **UI 目视验收**（需在 Windows 本地磁盘运行，见下）
 - [ ] 显示器切换立即生效，曲线与渐变条随参数实时变化
 - [ ] 滑块拖动流畅（去抖 80 ms），键盘微调可用
 - [ ] 「恢复 Windows 默认」写回基线

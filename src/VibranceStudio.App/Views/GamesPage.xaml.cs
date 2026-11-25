@@ -16,6 +16,8 @@ public sealed partial class GamesPage : Page
 {
     private AutomationService? _automation;
     private bool _suppressToggle;
+    private bool _reloading;
+    private bool _reloadQueued;
 
     public GamesPage()
     {
@@ -48,23 +50,28 @@ public sealed partial class GamesPage : Page
 
     private void OnAutomationStateChanged(object? sender, EventArgs e)
     {
-        if (DispatcherQueue.HasThreadAccess)
-        {
-            Reload();
-        }
-        else
-        {
-            DispatcherQueue.TryEnqueue(Reload);
-        }
-    }
-
-    private void Reload()
-    {
-        if (_automation is null)
+        // Never rebuild the list synchronously from a ToggleSwitch/ListView event; queue it.
+        if (_reloadQueued)
         {
             return;
         }
 
+        _reloadQueued = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _reloadQueued = false;
+            Reload();
+        });
+    }
+
+    private void Reload()
+    {
+        if (_automation is null || _reloading)
+        {
+            return;
+        }
+
+        _reloading = true;
         _suppressToggle = true;
         try
         {
@@ -77,6 +84,7 @@ public sealed partial class GamesPage : Page
         finally
         {
             _suppressToggle = false;
+            _reloading = false;
         }
 
         bool empty = Items.Count == 0;
@@ -200,15 +208,32 @@ public sealed partial class GamesPage : Page
 
     private void Enabled_Toggled(object sender, RoutedEventArgs e)
     {
-        if (_suppressToggle || _automation is null)
+        if (_suppressToggle || _reloading || _automation is null)
         {
             return;
         }
 
-        if (sender is ToggleSwitch { DataContext: GameProfileItem item } toggle)
+        if (sender is not ToggleSwitch { DataContext: GameProfileItem item } toggle)
+        {
+            return;
+        }
+
+        // The binding can raise Toggled while the list is being (re)created; ignoring
+        // no-op transitions prevents a save -> reload -> Toggled recursion.
+        if (item.Profile.Enabled == toggle.IsOn)
+        {
+            return;
+        }
+
+        try
         {
             item.Profile.Enabled = toggle.IsOn;
             _automation.SaveProfile(item.Profile);
+            Log.Info($"Profile '{item.Profile.Name}' enabled={toggle.IsOn}.");
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Enabling/disabling a profile failed.", exception);
         }
     }
 

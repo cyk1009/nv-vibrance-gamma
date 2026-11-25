@@ -27,6 +27,17 @@ python3 scripts/validate-xaml.py --verbose
 
 `dev-env.sh` 会设置 `DOTNET_ROOT`、`NUGET_PACKAGES`、`DOTNET_CLI_HOME` 到工作区 `.tools/`，并在缺少 libicu 时启用 invariant globalization。
 
+### 硬件自检命令
+
+```powershell
+.\scripts\run-smoke.ps1 --list-displays      # 显示器 / HDR 状态
+.\scripts\run-smoke.ps1 --gamma-test         # 伽马写入 → 读回 → 恢复
+.\scripts\run-smoke.ps1 --vibrance-test      # NVIDIA DVC：读范围、设 80%、还原
+.\scripts\run-smoke.ps1 --vibrance-probe     # 逐档打印 legacy / Ex DVC 数值（诊断）
+.\scripts\run-smoke.ps1 --vibrance-set 90    # 把数字振动设为 90%
+.\scripts\run-smoke.ps1 --restore-baseline   # 崩溃恢复：写回捕获的 Windows 伽马基线
+```
+
 ### 不要尝试的事
 
 - 在 Linux 上 `dotnet build` 整个解决方案：`Microsoft.WindowsAppSDK` 的 XAML 编译任务仅支持 Windows，必然失败。

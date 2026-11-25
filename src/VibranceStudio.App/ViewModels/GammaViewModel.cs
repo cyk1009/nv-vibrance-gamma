@@ -118,6 +118,10 @@ public sealed partial class GammaViewModel : ObservableObject, IDisposable
 
     public bool IsSelectedDisplayAdvancedColor => IsAdvancedColor;
 
+    /// <summary>Captured Windows ramp shown as the "before" strip.</summary>
+    public GammaRamp BaselineRamp =>
+        SelectedDisplay is null ? GammaRamp.Identity() : _host.GetBaseline(SelectedDisplay.DeviceName) ?? GammaRamp.Identity();
+
     public void Dispose()
     {
         if (_disposed)

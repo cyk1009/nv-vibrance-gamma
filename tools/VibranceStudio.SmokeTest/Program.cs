@@ -3,6 +3,7 @@ using VibranceStudio.Core;
 using VibranceStudio.Core.Displays;
 using VibranceStudio.Core.Gamma;
 using VibranceStudio.Core.Logging;
+using VibranceStudio.Core.Vibrance;
 
 namespace VibranceStudio.SmokeTest;
 
@@ -31,9 +32,16 @@ internal static class Program
             return 0;
         }
 
-        string[] supported = { "--list-displays", "--gamma-test", "--all" };
-        foreach (string argument in args)
+        string[] supported = { "--list-displays", "--gamma-test", "--vibrance-test", "--vibrance-probe", "--vibrance-set", "--restore-baseline", "--all" };
+        for (int index = 0; index < args.Length; index++)
         {
+            string argument = args[index];
+            if (argument.Equals("--vibrance-set", StringComparison.OrdinalIgnoreCase))
+            {
+                index++; // Skip the percentage value.
+                continue;
+            }
+
             if (!supported.Contains(argument, StringComparer.OrdinalIgnoreCase))
             {
                 Console.Error.WriteLine($"Unknown command '{argument}'.");
@@ -51,6 +59,33 @@ internal static class Program
         if (HasFlag(args, "--gamma-test") || HasFlag(args, "--all"))
         {
             failures += GammaTest();
+        }
+
+        if (HasFlag(args, "--vibrance-test"))
+        {
+            failures += VibranceTest();
+        }
+
+        if (HasFlag(args, "--vibrance-probe"))
+        {
+            failures += VibranceProbe();
+        }
+
+        int setIndex = Array.FindIndex(args, a => a.Equals("--vibrance-set", StringComparison.OrdinalIgnoreCase));
+        if (setIndex >= 0)
+        {
+            if (setIndex + 1 >= args.Length || !double.TryParse(args[setIndex + 1], out double percent))
+            {
+                Console.Error.WriteLine("--vibrance-set requires a percentage, e.g. --vibrance-set 90");
+                return 2;
+            }
+
+            failures += VibranceSet(percent);
+        }
+
+        if (HasFlag(args, "--restore-baseline"))
+        {
+            failures += RestoreBaseline();
         }
 
         return failures == 0 ? 0 : 1;
@@ -161,6 +196,155 @@ internal static class Program
         return failures;
     }
 
+    private static int VibranceTest()
+    {
+        Console.WriteLine();
+        Console.WriteLine("== vibrance test (screen colors change briefly) ==");
+
+        using var backend = new NvApiVibranceBackend();
+        if (!backend.IsAvailable)
+        {
+            Console.WriteLine($"SKIP: NVIDIA backend unavailable — {backend.ErrorMessage}");
+            return 0;
+        }
+
+        Console.WriteLine($"  GPU     : {backend.GpuName}");
+        Console.WriteLine($"  driver  : {backend.DriverVersion}");
+
+        const double testPercent = 80;
+        int failures = 0;
+
+        foreach (VibranceDisplay display in backend.Displays)
+        {
+            Console.Write($"  {display.DeviceName} [{display.RangeLabel}]: ");
+            int original = backend.GetCurrentLevel(display);
+            int target = display.PercentToLevel(testPercent);
+
+            bool applied = backend.SetLevel(display, target);
+            int appliedLevel = backend.GetCurrentLevel(display);
+
+            bool restored = backend.SetLevel(display, original);
+            int restoredLevel = backend.GetCurrentLevel(display);
+
+            if (applied && appliedLevel == target && restored && restoredLevel == original)
+            {
+                Console.WriteLine($"PASS (level {original} → {target} → {original})");
+            }
+            else
+            {
+                Console.WriteLine($"FAIL (applied={applied}, read={appliedLevel}, target={target}, restored={restored}, after={restoredLevel})");
+                failures++;
+            }
+        }
+
+        return failures;
+    }
+
+    private static int VibranceSet(double percent)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"== set vibrance to {percent:0}% ==");
+
+        using var backend = new NvApiVibranceBackend();
+        if (!backend.IsAvailable)
+        {
+            Console.WriteLine($"SKIP: {backend.ErrorMessage}");
+            return 1;
+        }
+
+        int failures = 0;
+        foreach (VibranceDisplay display in backend.Displays)
+        {
+            int target = display.PercentToLevel(percent);
+            bool ok = backend.SetLevel(display, target);
+            Thread.Sleep(200);
+            int current = backend.GetCurrentLevel(display);
+            double actual = display.LevelToPercent(current);
+            Console.WriteLine($"  {display.DeviceName}: level {target} -> {current}, ≈{actual:0.0}% (set={ok})");
+            if (!ok || Math.Abs(actual - percent) > 1.5)
+            {
+                failures++;
+            }
+        }
+
+        return failures;
+    }
+
+    private static int VibranceProbe()
+    {
+        Console.WriteLine();
+        Console.WriteLine("== vibrance probe ==");
+
+        using var backend = new NvApiVibranceBackend();
+        if (!backend.IsAvailable)
+        {
+            Console.WriteLine($"SKIP: {backend.ErrorMessage}");
+            return 0;
+        }
+
+        foreach (VibranceDisplay display in backend.Displays)
+        {
+            int original = backend.GetCurrentLevel(display);
+            Console.WriteLine($"  {display.DeviceName}: range {display.RangeLabel}, current {original}");
+
+            foreach (double percent in new[] { 50.0, 55.0, 60.0, 70.0, 80.0, 90.0, 95.0, 100.0 })
+            {
+                int target = display.PercentToLevel(percent);
+                bool ok = backend.SetLevel(display, target);
+                Thread.Sleep(250);
+                int current = backend.GetCurrentLevel(display);
+                Console.WriteLine($"    {percent,5:0}% -> level {target,3}, set={ok}, read-back {current}");
+                Console.WriteLine($"        {backend.DumpInfo(display)}");
+            }
+
+            backend.SetLevel(display, original);
+            Thread.Sleep(250);
+            Console.WriteLine($"    restored: {backend.GetCurrentLevel(display)} (expected {original})");
+        }
+
+        return 0;
+    }
+
+    /// <summary>Crash recovery: writes the stored Windows baselines back to every display.</summary>
+    private static int RestoreBaseline()
+    {
+        Console.WriteLine();
+        Console.WriteLine("== restore stored baselines ==");
+
+        IReadOnlyDictionary<string, GammaBaseline> baselines = new JsonGammaBaselineStore().Load();
+        if (baselines.Count == 0)
+        {
+            Console.WriteLine("FAIL: no stored baselines (start the app once, or apply gamma first).");
+            return 1;
+        }
+
+        using var access = new GdiGammaRampAccess();
+        int failures = 0;
+
+        foreach ((string deviceName, GammaBaseline baseline) in baselines)
+        {
+            Console.Write($"  {deviceName}: ");
+            if (!access.TryWrite(deviceName, baseline.Ramp))
+            {
+                Console.WriteLine("FAIL (write rejected)");
+                failures++;
+                continue;
+            }
+
+            GammaRamp? readBack = access.Read(deviceName);
+            if (readBack is null || readBack.MaxDelta(baseline.Ramp) != 0)
+            {
+                Console.WriteLine("FAIL (read-back mismatch)");
+                failures++;
+                continue;
+            }
+
+            Console.WriteLine("PASS");
+        }
+
+        return failures;
+    }
+
     private static bool HasFlag(string[] args, string flag) =>
         args.Contains(flag, StringComparer.OrdinalIgnoreCase);
 
@@ -170,6 +354,10 @@ internal static class Program
         Console.WriteLine();
         Console.WriteLine("  --list-displays   Enumerate monitors, modes and HDR/ACM state");
         Console.WriteLine("  --gamma-test      Apply a test ramp, verify read-back, restore baseline");
+        Console.WriteLine("  --vibrance-test   Read NVIDIA DVC info, set 80%, verify, restore");
+        Console.WriteLine("  --vibrance-probe  Step through percentages and print read-back values");
+        Console.WriteLine("  --vibrance-set N  Set digital vibrance to N% (50-100) on every NVIDIA display");
+        Console.WriteLine("  --restore-baseline  Write the stored Windows baselines back (crash recovery)");
         Console.WriteLine("  --all             Run every check");
         Console.WriteLine("  --help            Show this help");
     }

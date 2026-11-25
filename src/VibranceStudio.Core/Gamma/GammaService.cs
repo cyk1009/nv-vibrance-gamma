@@ -88,12 +88,21 @@ public sealed class GammaService : IDisposable
         }
     }
 
-    public bool HasBaseline(string deviceName)
+    public bool HasBaseline(string deviceName) => TryGetBaseline(deviceName, out _);
+
+    public bool TryGetBaseline(string deviceName, out GammaRamp ramp)
     {
         lock (_gate)
         {
-            return _baselines.ContainsKey(deviceName);
+            if (_baselines.TryGetValue(deviceName, out GammaRamp? value))
+            {
+                ramp = value;
+                return true;
+            }
         }
+
+        ramp = GammaRamp.Identity();
+        return false;
     }
 
     public GammaApplyResult Apply(DisplayInfo display, GammaSettings settings, bool allowAdvancedColor = false)

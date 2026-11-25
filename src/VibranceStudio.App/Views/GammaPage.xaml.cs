@@ -27,7 +27,7 @@ public sealed partial class GammaPage : Page
     {
         GammaSettings settings = ViewModel.CurrentSettings;
         Curve.SetSettings(settings);
-        Preview.SetRamp(GammaCurve.Build(settings));
+        Preview.SetRamps(ViewModel.BaselineRamp, GammaCurve.Build(settings));
     }
 
     private void ApplyNow_Click(object sender, RoutedEventArgs e) => ViewModel.ApplyNow();

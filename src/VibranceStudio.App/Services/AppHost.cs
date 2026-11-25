@@ -55,6 +55,9 @@ public sealed class AppHost : IDisposable
 
     public GammaApplyResult RestoreGamma(DisplayInfo display) => _gammaService.Restore(display);
 
+    public GammaRamp? GetBaseline(string deviceName) =>
+        _gammaService.TryGetBaseline(deviceName, out GammaRamp ramp) ? ramp : null;
+
     public void RestoreAllGamma() => _gammaService.RestoreAll();
 
     /// <summary>Re-applies saved desktop gamma, e.g. after a display change or at startup.</summary>

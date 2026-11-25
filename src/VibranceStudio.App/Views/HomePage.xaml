@@ -8,7 +8,7 @@
     mc:Ignorable="d">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="960" Padding="32,24,32,40" Spacing="20">
+        <StackPanel MaxWidth="960" Padding="32,24,32,40" Spacing="16">
 
             <StackPanel Spacing="4">
                 <TextBlock Text="主页" Style="{StaticResource PageTitleTextStyle}" />
@@ -22,10 +22,11 @@
 
                     <Grid ColumnSpacing="12" RowSpacing="10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="110" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -34,22 +35,27 @@
 
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="图形后端"
                                    Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="P0 骨架：尚未初始化"
+                        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="BackendText" Text="检测中…"
                                    VerticalAlignment="Center" />
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="显示器"
                                    Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="P1 阶段接入"
-                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DisplaysText" Text="检测中…"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
 
                         <TextBlock Grid.Row="2" Grid.Column="0" Text="桌面振动"
                                    Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="50%（驱动默认）"
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="VibranceText" Text="…"
                                    VerticalAlignment="Center" />
 
                         <TextBlock Grid.Row="3" Grid.Column="0" Text="桌面伽马"
                                    Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="中性"
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="GammaText" Text="…"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="HDR / ACM"
+                                   Style="{StaticResource MutedCaptionTextStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="HdrText" Text="…"
                                    VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
@@ -59,10 +65,10 @@
                 <StackPanel Spacing="10">
                     <TextBlock Text="接下来" Style="{StaticResource SectionTitleTextStyle}" />
                     <TextBlock TextWrapping="Wrap"
-                               Text="P1 将接入显示器枚举、HDR 检测与每显示器伽马引擎；P2 提供曲线与实时预览界面；P3 接入 NVIDIA 数字振动与游戏档案自动切换。"
+                               Text="P3 将接入 NVIDIA 数字振动（NVAPI DVC）与游戏档案：按可执行文件匹配前台窗口，进入游戏时套用游戏内振动与伽马，切走后恢复桌面设置。"
                                Style="{StaticResource MutedCaptionTextStyle}" />
                     <TextBlock TextWrapping="Wrap"
-                               Text="窗口右上角的开关可随时暂停自动切换，关闭窗口会隐藏到通知区域。"
+                               Text="「伽马」页已可用：每台显示器独立的亮度、对比度与 RGB 伽马，实时曲线与渐变预览。窗口右上角的开关可随时暂停自动切换，关闭窗口会隐藏到通知区域。"
                                Style="{StaticResource MutedCaptionTextStyle}" />
                 </StackPanel>
             </Border>

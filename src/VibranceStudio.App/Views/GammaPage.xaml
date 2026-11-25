@@ -186,7 +186,7 @@
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="8">
                     <TextBlock Text="渐变预览" Style="{StaticResource SectionTitleTextStyle}" />
-                    <TextBlock Text="上：Windows 当前 ramp；下：当前参数生成的 ramp（按 LUT 逐像素渲染）。"
+                    <TextBlock Text="上：捕获的 Windows 基线 ramp；下：当前参数生成的 ramp（按 LUT 逐像素渲染）。"
                                Style="{StaticResource MutedCaptionTextStyle}" />
                     <controls:GradientPreview x:Name="Preview" />
                 </StackPanel>

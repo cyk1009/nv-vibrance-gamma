@@ -33,9 +33,12 @@ public sealed class GradientPreview : UserControl
         _after.Source = CreateBitmap(GammaRamp.Identity());
     }
 
-    public void SetRamp(GammaRamp ramp)
+    public void SetRamp(GammaRamp ramp) => SetRamps(GammaRamp.Identity(), ramp);
+
+    public void SetRamps(GammaRamp before, GammaRamp after)
     {
-        _after.Source = CreateBitmap(ramp ?? GammaRamp.Identity());
+        _before.Source = CreateBitmap(before ?? GammaRamp.Identity());
+        _after.Source = CreateBitmap(after ?? GammaRamp.Identity());
     }
 
     private static WriteableBitmap CreateBitmap(GammaRamp ramp)

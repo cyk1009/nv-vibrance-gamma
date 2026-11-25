@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace VibranceStudio.Core.Gamma;
 
 /// <summary>
@@ -34,6 +36,7 @@ public sealed record GammaSettings
 
     public static GammaSettings Default { get; } = new();
 
+    [JsonIgnore]
     public bool IsNeutral =>
         Math.Abs(Brightness) < 0.001 &&
         Math.Abs(Contrast - 100) < 0.001 &&

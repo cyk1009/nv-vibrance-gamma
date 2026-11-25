@@ -12,13 +12,46 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
+        try
+        {
+            InitializeComponent();
+        }
+        catch (Exception exception)
+        {
+            WriteFatal("App.InitializeComponent", exception);
+            throw;
+        }
+
+        UnhandledException += (_, e) =>
+        {
+            WriteFatal("Application.UnhandledException: " + e.Message, e.Exception);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            WriteFatal("AppDomain.UnhandledException", e.ExceptionObject as Exception);
+        };
     }
 
     public static MainWindow? HostWindow { get; private set; }
 
     /// <summary>Shared composition root created by the main window.</summary>
     public static AppHost? Host { get; internal set; }
+
+    private static void WriteFatal(string stage, Exception? exception)
+    {
+        try
+        {
+            AppPaths.EnsureDataDirectory();
+            string path = Path.Combine(AppPaths.DataDirectory, "fatal.log");
+            string text = $"{DateTimeOffset.Now:O} {stage}{Environment.NewLine}{exception}{Environment.NewLine}{new string('-', 80)}{Environment.NewLine}";
+            File.AppendAllText(path, text);
+        }
+        catch
+        {
+            // Diagnostics must never mask the original failure.
+        }
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
@@ -39,7 +72,15 @@ public partial class App : Application
         bool startMinimized = Environment.GetCommandLineArgs()
             .Any(argument => argument.Equals("-minimized", StringComparison.OrdinalIgnoreCase));
 
-        HostWindow = new MainWindow();
-        HostWindow.Start(startMinimized);
+        try
+        {
+            HostWindow = new MainWindow();
+            HostWindow.Start(startMinimized);
+        }
+        catch (Exception exception)
+        {
+            WriteFatal("MainWindow startup", exception);
+            throw;
+        }
     }
 }

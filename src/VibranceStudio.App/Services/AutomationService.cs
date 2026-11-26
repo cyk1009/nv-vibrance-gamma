@@ -113,12 +113,28 @@ public sealed class AutomationService : IDisposable
         bool saved = _profileStore.Save(Profiles);
         ReloadProfiles();
 
-        // Editing the profile that is currently active must take effect immediately.
-        if (wasActive && Profiles.FirstOrDefault(existing => existing.Id == profile.Id) is { } updated)
+        if (Profiles.FirstOrDefault(existing => existing.Id == profile.Id) is { } updated)
         {
-            ActiveProfile = updated;
-            ApplyProfileValues(updated, ProcessQuery.GetForegroundWindow());
-            StateChanged?.Invoke(this, EventArgs.Empty);
+            if (wasActive && !updated.Enabled)
+            {
+                // Disabling the profile that is currently applied must restore the desktop.
+                ActiveProfile = null;
+                ApplyDesktopState(restoreNeutralGamma: true);
+                Log.Info($"Profile '{updated.Name}' disabled while active; restored desktop.");
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+            else if (wasActive)
+            {
+                // Editing the active profile takes effect immediately.
+                ActiveProfile = updated;
+                ApplyProfileValues(updated, ProcessQuery.GetForegroundWindow());
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }
+            else if (updated.Enabled)
+            {
+                // Newly enabled profile may own the current foreground window.
+                Evaluate(ProcessQuery.GetForegroundWindow());
+            }
         }
 
         return saved;

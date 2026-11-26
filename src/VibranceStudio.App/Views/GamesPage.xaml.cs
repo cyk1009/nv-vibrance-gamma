@@ -17,7 +17,6 @@ public sealed partial class GamesPage : Page
     private AutomationService? _automation;
     private bool _suppressToggle;
     private bool _reloading;
-    private bool _reloadQueued;
 
     public GamesPage()
     {
@@ -36,32 +35,11 @@ public sealed partial class GamesPage : Page
             return;
         }
 
-        _automation.StateChanged += OnAutomationStateChanged;
         Reload();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        if (_automation is not null)
-        {
-            _automation.StateChanged -= OnAutomationStateChanged;
-        }
-    }
-
-    private void OnAutomationStateChanged(object? sender, EventArgs e)
-    {
-        // Never rebuild the list synchronously from a ToggleSwitch/ListView event; queue it.
-        if (_reloadQueued)
-        {
-            return;
-        }
-
-        _reloadQueued = true;
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            _reloadQueued = false;
-            Reload();
-        });
     }
 
     private void Reload()
@@ -204,6 +182,7 @@ public sealed partial class GamesPage : Page
 
         // If the game is already in the foreground, apply the new profile immediately.
         _automation.Reevaluate();
+        Reload();
     }
 
     private void Enabled_Toggled(object sender, RoutedEventArgs e)
@@ -321,6 +300,7 @@ public sealed partial class GamesPage : Page
             : null;
 
         _automation.SaveProfile(profile);
+        Reload();
     }
 
     private async Task ShowErrorAsync(string title, string message)
@@ -348,6 +328,7 @@ public sealed partial class GamesPage : Page
         }
 
         _automation.DeleteProfile(item.Profile.Id);
+        Reload();
     }
 
     private sealed record SliderRow(Slider Slider, NumberBox Box, Grid Row);

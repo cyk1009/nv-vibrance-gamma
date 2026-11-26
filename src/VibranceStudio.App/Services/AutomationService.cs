@@ -107,6 +107,7 @@ public sealed class AutomationService : IDisposable
     {
         _host.Settings.Automation.Enabled = !paused;
         _host.Save();
+        Log.Info($"Automation paused={paused}.");
 
         if (paused)
         {

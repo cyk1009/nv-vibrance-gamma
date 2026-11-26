@@ -14,13 +14,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Custom title bar -->
-        <Grid x:Name="AppTitleBar"
-              Grid.Row="0"
-              Height="48"
-              Padding="16,0,148,0"
-              Background="Transparent">
-            <Grid.ColumnDefinitions>
+        <!-- Custom title bar: a full-width drag layer plus an overlay whose controls stay
+             clickable. Only AppTitleBar is passed to SetTitleBar. -->
+        <Grid Grid.Row="0" Height="48">
+            <!-- Drag region stops before the status pill / automation switch so they stay clickable. -->
+            <Grid x:Name="AppTitleBar" Background="Transparent" Margin="0,0,430,0" />
+
+            <Grid Padding="16,0,148,0">
+                <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -28,13 +29,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <FontIcon Grid.Column="0"
+            <FontIcon IsHitTestVisible="False" Grid.Column="0"
                       FontSize="18"
                       Glyph="&#xE790;"
                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                       VerticalAlignment="Center" />
 
-            <StackPanel Grid.Column="1"
+            <StackPanel IsHitTestVisible="False" Grid.Column="1"
                         Orientation="Horizontal"
                         Spacing="8"
                         Margin="10,0,0,0"
@@ -48,7 +49,7 @@
                            Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
             </StackPanel>
 
-            <Border Grid.Column="3"
+            <Border IsHitTestVisible="False" Grid.Column="3"
                     CornerRadius="12"
                     Padding="10,3"
                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
@@ -63,14 +64,15 @@
                 </StackPanel>
             </Border>
 
-            <ToggleSwitch x:Name="AutomationToggle"
-                          Grid.Column="4"
-                          OnContent="自动"
-                          OffContent="暂停"
-                          MinWidth="0"
-                          Margin="8,0,0,0"
-                          VerticalAlignment="Center"
-                          Toggled="AutomationToggle_Toggled" />
+                <ToggleSwitch x:Name="AutomationToggle"
+                              Grid.Column="4"
+                              OnContent="自动"
+                              OffContent="暂停"
+                              MinWidth="0"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Center"
+                              Toggled="AutomationToggle_Toggled" />
+            </Grid>
         </Grid>
 
         <NavigationView x:Name="Nav"

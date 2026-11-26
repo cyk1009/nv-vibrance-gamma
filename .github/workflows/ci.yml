@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Core tests + XAML validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Add .NET to PATH fallback
+        run: dotnet --info
+
+      - name: Run unit tests
+        run: dotnet test tests/VibranceStudio.Core.Tests/VibranceStudio.Core.Tests.csproj --nologo
+
+      - name: Validate XAML
+        run: python3 scripts/validate-xaml.py

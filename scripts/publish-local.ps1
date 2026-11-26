@@ -1,24 +1,44 @@
 <#
 .SYNOPSIS
-  Builds the self-contained Vibrance Studio package entirely on the local Windows disk.
+  Builds the self-contained Vibrance Studio package entirely on a local Windows disk.
 
 .DESCRIPTION
   WinUI's manifest merge uses mt.exe, which cannot run from \\wsl.localhost. This script
   copies the source tree and the Windows .NET SDK to a local folder, then publishes.
 
+  Both -RepoSource and -SdkSource are required so this script carries no machine-specific
+  paths. Typical WSL invocation from Windows PowerShell:
+
+    .\scripts\publish-local.ps1 `
+        -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+        -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
+
 .PARAMETER WorkDir
-  Local scratch directory (default C:\Tools\vibrance-studio-build).
+  Local scratch directory. Defaults to %USERPROFILE%\vibrance-studio-build.
 #>
 [CmdletBinding()]
 param(
-    [string]$WorkDir = 'C:\Tools\vibrance-studio-build',
-    [string]$SdkSource = '\\wsl.localhost\Ubuntu\home\cyk\dsh\.tools\win-dotnet',
-    [string]$RepoSource = '\\wsl.localhost\Ubuntu\home\cyk\dsh\vibrance-studio',
+    [Parameter(Mandatory = $true)]
+    [string]$RepoSource,
+
+    [Parameter(Mandatory = $true)]
+    [string]$SdkSource,
+
+    [string]$WorkDir = (Join-Path $env:USERPROFILE 'vibrance-studio-build'),
+
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release'
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path $RepoSource)) {
+    throw "RepoSource does not exist: $RepoSource"
+}
+
+if (-not (Test-Path (Join-Path $SdkSource 'dotnet.exe'))) {
+    throw "SdkSource does not contain dotnet.exe: $SdkSource"
+}
 
 $src = Join-Path $WorkDir 'src'
 $dotnet = Join-Path $WorkDir 'dotnet'

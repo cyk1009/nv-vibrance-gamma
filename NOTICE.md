@@ -18,13 +18,13 @@
 
 | 包 | 用途 |
 | --- | --- |
-| `Microsoft.WindowsAppSDK` 2.7.0 | WinUI 3 / 窗口 / Mica |
+| `Microsoft.WindowsAppSDK.WinUI` / `.Runtime` 2.7.0 | WinUI 3 / 窗口 / Mica / 自包含运行时 |
 | `Microsoft.Windows.SDK.BuildTools` 10.0.26100.x | Windows SDK 构建工具 |
-| `CommunityToolkit.Mvvm` 8.4.2 | MVVM（P2 起使用） |
+| `CommunityToolkit.Mvvm` 8.4.2 | MVVM |
 | `xunit` / `Microsoft.NET.Test.Sdk` | 单元测试 |
 
 各依赖按其自身许可证分发。
 
 ## 许可证
 
-本项目许可证待定；在选定前请勿再分发。
+本项目采用 [MIT License](LICENSE)。

@@ -1,8 +1,10 @@
 # Vibrance Studio
 
-面向 Windows 11 的显卡色彩工具：用显卡驱动的公开接口自动切换 **NVIDIA 数字振动**，并在每台显示器上叠加 **可实时预览的伽马校正**。界面使用 WinUI 3（Windows App SDK 2.7 + .NET 10）重写，托盘常驻、开机自启、中英双语。
+面向 Windows 11 的显卡色彩工具：用显卡驱动的公开接口自动切换 **NVIDIA 数字振动**，并在每台显示器上叠加 **可实时预览的伽马校正**。界面使用 WinUI 3（Windows App SDK 2.7 + .NET 10）重写，托盘常驻、开机自启、中文界面（英文资源待补）。
 
 功能原型来自 [vibranceGUIx](https://github.com/M-ax/vibranceGUIx)（[juv/vibranceGUI](https://github.com/juv/vibranceGUI) 的独立分支）。本项目为独立实现：**不复制其源码或 `vibranceDLL.dll`**，NVIDIA 侧改为 x64 直接调用 NVAPI。
+
+[![CI](https://github.com/cyk1009/vibrance-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/cyk1009/vibrance-studio/actions/workflows/ci.yml)
 
 ![应用图标](docs/icon-preview.png)
 
@@ -67,11 +69,14 @@ python3 scripts/validate-xaml.py
 
 ```powershell
 # 从 WSL 源码复制并发布到本地磁盘（会复制 Windows .NET SDK 到同目录）
-.\scripts\publish-local.ps1
-# 产物
-C:\Tools\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
-C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip   # 免安装 zip
-C:\Tools\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.0.exe  # 安装包
+.\scripts\publish-local.ps1 `
+    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+    -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
+
+# 产物（默认在 $env:USERPROFILE\vibrance-studio-build）
+$env:USERPROFILE\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
+$env:USERPROFILE\vibrance-studio-build\VibranceStudio-Release-win-x64.zip   # 免安装 zip
+$env:USERPROFILE\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.0.exe  # 安装包
 ```
 
 ### 3. Windows：常规构建
@@ -103,4 +108,4 @@ WinUI 3 的 XAML 编译器只在 Windows 上可用，因此 App 无法在 WSL �
 - 功能原型：[vibranceGUIx](https://github.com/M-ax/vibranceGUIx)、[vibranceGUI](https://github.com/juv/vibranceGUI)
 - NVAPI 接口编号参考了公开的 NVAPI 文档与社区封装（NvAPIWrapper、AutoHotkey NvAPI 类），未复制其代码。
 
-许可证待定；在选定前请勿再分发。
+本项目采用 [MIT License](LICENSE)。

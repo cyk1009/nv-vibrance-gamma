@@ -32,12 +32,15 @@ python3 scripts/validate-xaml.py --verbose
 WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此提供了在本地磁盘完成全部步骤的脚本：
 
 ```powershell
-.\scripts\publish-local.ps1
-# 默认工作目录 C:\Tools\vibrance-studio-build
+.\scripts\publish-local.ps1 `
+    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+    -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
+
+# 默认工作目录：$env:USERPROFILE\vibrance-studio-build
 # 输出 dist\win-x64\VibranceStudio.exe + VibranceStudio-Release-win-x64.zip
 ```
 
-脚本会：复制源码（排除 bin/obj/.git）到 `C:\Tools\vibrance-studio-build\src`、
+脚本会：复制源码（排除 bin/obj/.git）到 `%USERPROFILE%\vibrance-studio-build\src`、
 按需复制 Windows .NET SDK 到 `dotnet\`、使用本地 NuGet 缓存完成 `dotnet publish -r win-x64 --self-contained true`。
 
 ### 安装包（Inno Setup 7）
@@ -47,9 +50,9 @@ WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此�
 # https://jrsoftware.org/isdl.php  ->  innosetup-7.1.1-x64.exe
 
 ISCC.exe installer\VibranceStudio.iss `
-    /DSourceDir=C:\Tools\vibrance-studio-build\dist\win-x64 `
-    /DOutputDir=C:\Tools\vibrance-studio-build\installer `
-    /DIconFile=C:\Tools\vibrance-studio-build\AppIcon.ico `
+    /DSourceDir=$env:USERPROFILE\vibrance-studio-build\dist\win-x64 `
+    /DOutputDir=$env:USERPROFILE\vibrance-studio-build\installer `
+    /DIconFile=$env:USERPROFILE\vibrance-studio-build\AppIcon.ico `
     /DMyAppVersion=1.0.0
 ```
 
@@ -117,7 +120,7 @@ bash scripts/verify-windows-from-wsl.sh
 
 另外，WSL 的 9p 共享区分大小写，而 WinUI XAML 编译器会请求小写的 `genxbf.dll`；脚本会自动在 NuGet 缓存里补一份同名副本。
 
-**不要直接从 `\\wsl.localhost\...` 运行 WinUI 应用**：Windows 会阻止从网络路径加载部分原生 DLL（实测 `mt.exe`、WinUI 应用的启动均受影响）。请把 `dist\win-x64\` 复制到本地磁盘（如 `C:\Tools\VibranceStudio`）后再运行。
+**不要直接从 `\\wsl.localhost\...` 运行 WinUI 应用**：Windows 会阻止从网络路径加载部分原生 DLL（实测 `mt.exe`、WinUI 应用的启动均受影响）。请把 `dist\win-x64\` 复制到本地磁盘（如 `%USERPROFILE%\Apps\VibranceStudio`）后再运行。
 
 ## 常见问题
 

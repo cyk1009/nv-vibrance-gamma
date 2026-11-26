@@ -80,7 +80,7 @@
 - [x] Inno Setup 安装包脚本与编译产物（按用户安装、可选自启、卸载保留设置）
 - [ ] 中/英资源切换（当前仅中文资源，英文待补）
 - [ ] 旧版 `%APPDATA%\vibranceGUI` 档案导入
-- [x] 自包含发布包实机运行确认（234 MB，`C:\Tools\vibrance-studio-build\VibranceStudio-Release-win-x64.zip`）
+- [x] 自包含发布包实机运行确认（234 MB，`<build dir>\VibranceStudio-Release-win-x64.zip`）
 
 ## 通用
 

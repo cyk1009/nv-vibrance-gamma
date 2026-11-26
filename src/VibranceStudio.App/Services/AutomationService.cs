@@ -1,4 +1,5 @@
 using Microsoft.UI.Dispatching;
+using VibranceStudio.Core;
 using VibranceStudio.Core.Displays;
 using VibranceStudio.Core.Gamma;
 using VibranceStudio.Core.Logging;
@@ -21,7 +22,10 @@ public sealed class AutomationService : IDisposable
     private readonly VibranceService _vibrance;
     private readonly ProfileStore _profileStore = new();
     private readonly ForegroundWatcher _watcher;
+    private readonly FileSystemWatcher? _profilesWatcher;
+    private readonly DispatcherQueue? _dispatcher;
     private readonly DispatcherQueueTimer? _debounce;
+    private readonly DispatcherQueueTimer? _profilesReloadTimer;
     private IntPtr _pendingWindow;
     private bool _skipDesktopVibranceWrite;
     private bool _disposed;
@@ -35,12 +39,39 @@ public sealed class AutomationService : IDisposable
         AdoptInitialVibrance();
 
         DispatcherQueue? queue = DispatcherQueue.GetForCurrentThread();
+        _dispatcher = queue;
         if (queue is not null)
         {
             _debounce = queue.CreateTimer();
             _debounce.Interval = TimeSpan.FromMilliseconds(DebounceMilliseconds);
             _debounce.IsRepeating = false;
             _debounce.Tick += OnDebounceTick;
+
+            _profilesReloadTimer = queue.CreateTimer();
+            _profilesReloadTimer.Interval = TimeSpan.FromMilliseconds(500);
+            _profilesReloadTimer.IsRepeating = false;
+            _profilesReloadTimer.Tick += OnProfilesReloadTick;
+        }
+
+        // Pick up profile edits made outside the app (manual profiles.json edits, deletes).
+        try
+        {
+            if (Directory.Exists(AppPaths.DataDirectory))
+            {
+                _profilesWatcher = new FileSystemWatcher(AppPaths.DataDirectory, "profiles.json")
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
+                    EnableRaisingEvents = true,
+                };
+                _profilesWatcher.Changed += OnProfilesFileChanged;
+                _profilesWatcher.Created += OnProfilesFileChanged;
+                _profilesWatcher.Deleted += OnProfilesFileChanged;
+                _profilesWatcher.Renamed += OnProfilesFileChanged;
+            }
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("Could not watch profiles.json for external changes.", exception);
         }
 
         _watcher = new ForegroundWatcher();
@@ -56,6 +87,9 @@ public sealed class AutomationService : IDisposable
     public bool IsPaused => !_host.Settings.Automation.Enabled;
 
     public event EventHandler? StateChanged;
+
+    /// <summary>Raised after profiles.json was changed outside the app and reloaded.</summary>
+    public event EventHandler? ProfilesReloadedExternally;
 
     public void SetPaused(bool paused)
     {
@@ -142,16 +176,20 @@ public sealed class AutomationService : IDisposable
 
     public bool DeleteProfile(Guid profileId)
     {
+        GameProfile? removed = Profiles.FirstOrDefault(profile => profile.Id == profileId);
+        bool wasActive = ActiveProfile?.Id == profileId;
+
         Profiles = Profiles.Where(profile => profile.Id != profileId).ToList();
         bool saved = _profileStore.Save(Profiles);
 
-        if (ActiveProfile?.Id == profileId)
+        if (wasActive)
         {
             ActiveProfile = null;
-            ApplyDesktopState();
+            ApplyDesktopState(restoreNeutralGamma: true);
         }
 
         ReloadProfiles();
+        Log.Info($"Deleted profile '{removed?.Name ?? profileId.ToString()}' (saved={saved}, wasActive={wasActive}).");
         return saved;
     }
 
@@ -193,6 +231,45 @@ public sealed class AutomationService : IDisposable
         _host.Save();
         _skipDesktopVibranceWrite = true;
         Log.Info($"Adopted current digital vibrance as desktop value ({current:0}%, level {level}).");
+    }
+
+    private void OnProfilesFileChanged(object sender, FileSystemEventArgs args)
+    {
+        // Editors may write the file in several steps; wait briefly before reading it.
+        if (_profilesReloadTimer is not null)
+        {
+            _profilesReloadTimer.Stop();
+            _profilesReloadTimer.Start();
+        }
+        else
+        {
+            _dispatcher?.TryEnqueue(ReloadProfilesFromDisk);
+        }
+    }
+
+    private void OnProfilesReloadTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        ReloadProfilesFromDisk();
+    }
+
+    private void ReloadProfilesFromDisk()
+    {
+        ReloadProfiles();
+        Log.Info($"Profiles reloaded from disk ({Profiles.Count}).");
+
+        if (ActiveProfile is { } active)
+        {
+            GameProfile? current = Profiles.FirstOrDefault(profile => profile.Id == active.Id);
+            if (current is null || !current.Enabled)
+            {
+                ActiveProfile = null;
+                ApplyDesktopState(restoreNeutralGamma: true);
+                Log.Info($"Active profile '{active.Name}' no longer exists or is disabled; restored desktop.");
+            }
+        }
+
+        ProfilesReloadedExternally?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnForegroundChanged(object? sender, ForegroundChangedEventArgs args)
@@ -332,10 +409,26 @@ public sealed class AutomationService : IDisposable
         _watcher.ForegroundChanged -= OnForegroundChanged;
         _watcher.Dispose();
 
+        if (_profilesWatcher is not null)
+        {
+            _profilesWatcher.EnableRaisingEvents = false;
+            _profilesWatcher.Changed -= OnProfilesFileChanged;
+            _profilesWatcher.Created -= OnProfilesFileChanged;
+            _profilesWatcher.Deleted -= OnProfilesFileChanged;
+            _profilesWatcher.Renamed -= OnProfilesFileChanged;
+            _profilesWatcher.Dispose();
+        }
+
         if (_debounce is not null)
         {
             _debounce.Stop();
             _debounce.Tick -= OnDebounceTick;
+        }
+
+        if (_profilesReloadTimer is not null)
+        {
+            _profilesReloadTimer.Stop();
+            _profilesReloadTimer.Tick -= OnProfilesReloadTick;
         }
 
         ApplyDesktopState(restoreNeutralGamma: true);

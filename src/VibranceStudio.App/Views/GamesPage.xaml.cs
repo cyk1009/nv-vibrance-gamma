@@ -35,11 +35,21 @@ public sealed partial class GamesPage : Page
             return;
         }
 
+        _automation.ProfilesReloadedExternally += OnProfilesReloadedExternally;
         Reload();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        if (_automation is not null)
+        {
+            _automation.ProfilesReloadedExternally -= OnProfilesReloadedExternally;
+        }
+    }
+
+    private void OnProfilesReloadedExternally(object? sender, EventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(Reload);
     }
 
     private void Reload()

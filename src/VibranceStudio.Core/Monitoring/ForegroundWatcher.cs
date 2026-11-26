@@ -16,10 +16,12 @@ public sealed record ForegroundChangedEventArgs(IntPtr WindowHandle, ProcessInfo
 public sealed class ForegroundWatcher : IDisposable
 {
     private const uint EventSystemForeground = 0x0003;
+    private const uint EventSystemDesktopSwitch = 0x0020;
     private const uint WineventOutofcontext = 0x0000;
 
     private readonly NativeMethods.WinEventDelegate _callback;
     private IntPtr _hook;
+    private IntPtr _desktopHook;
     private bool _disposed;
 
     public ForegroundWatcher()
@@ -40,14 +42,37 @@ public sealed class ForegroundWatcher : IDisposable
         {
             Log.Warn("SetWinEventHook(EVENT_SYSTEM_FOREGROUND) failed.");
         }
+
+        _desktopHook = NativeMethods.SetWinEventHook(
+            EventSystemDesktopSwitch,
+            EventSystemDesktopSwitch,
+            IntPtr.Zero,
+            _callback,
+            0,
+            0,
+            WineventOutofcontext);
+
+        if (_desktopHook == IntPtr.Zero)
+        {
+            Log.Warn("SetWinEventHook(EVENT_SYSTEM_DESKTOPSWITCH) failed.");
+        }
     }
 
     public bool IsInstalled => _hook != IntPtr.Zero;
 
     public event EventHandler<ForegroundChangedEventArgs>? ForegroundChanged;
 
+    /// <summary>Raised when the user switches virtual desktops.</summary>
+    public event EventHandler? DesktopSwitched;
+
     private void OnWinEvent(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
+        if (eventType == EventSystemDesktopSwitch)
+        {
+            DesktopSwitched?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (hwnd == IntPtr.Zero || idObject != 0)
         {
             return;
@@ -76,6 +101,12 @@ public sealed class ForegroundWatcher : IDisposable
         {
             NativeMethods.UnhookWinEvent(_hook);
             _hook = IntPtr.Zero;
+        }
+
+        if (_desktopHook != IntPtr.Zero)
+        {
+            NativeMethods.UnhookWinEvent(_desktopHook);
+            _desktopHook = IntPtr.Zero;
         }
     }
 }

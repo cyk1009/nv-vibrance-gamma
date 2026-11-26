@@ -26,6 +26,8 @@ public sealed class AutomationService : IDisposable
     private readonly DispatcherQueue? _dispatcher;
     private readonly DispatcherQueueTimer? _debounce;
     private readonly DispatcherQueueTimer? _profilesReloadTimer;
+    private readonly DispatcherQueueTimer? _foregroundPollTimer;
+    private IntPtr _lastEvaluatedWindow;
     private IntPtr _pendingWindow;
     private DateTimeOffset _ignoreWatcherUntil;
     private bool _skipDesktopVibranceWrite;
@@ -52,6 +54,14 @@ public sealed class AutomationService : IDisposable
             _profilesReloadTimer.Interval = TimeSpan.FromMilliseconds(500);
             _profilesReloadTimer.IsRepeating = false;
             _profilesReloadTimer.Tick += OnProfilesReloadTick;
+
+            // Fallback for foreground changes that never raise EVENT_SYSTEM_FOREGROUND
+            // (fullscreen games, virtual desktops, secure/UAC transitions, overlays).
+            _foregroundPollTimer = queue.CreateTimer();
+            _foregroundPollTimer.Interval = TimeSpan.FromMilliseconds(1500);
+            _foregroundPollTimer.IsRepeating = true;
+            _foregroundPollTimer.Tick += OnForegroundPollTick;
+            _foregroundPollTimer.Start();
         }
 
         // Pick up profile edits made outside the app (manual profiles.json edits, deletes).
@@ -77,6 +87,7 @@ public sealed class AutomationService : IDisposable
 
         _watcher = new ForegroundWatcher();
         _watcher.ForegroundChanged += OnForegroundChanged;
+        _watcher.DesktopSwitched += OnDesktopSwitched;
 
         ApplyDesktopState();
     }
@@ -287,6 +298,25 @@ public sealed class AutomationService : IDisposable
         ProfilesReloadedExternally?.Invoke(this, EventArgs.Empty);
     }
 
+    private void OnDesktopSwitched(object? sender, EventArgs e)
+    {
+        Evaluate(ProcessQuery.GetForegroundWindow());
+    }
+
+    private void OnForegroundPollTick(DispatcherQueueTimer sender, object args)
+    {
+        if (!_host.Settings.Automation.Enabled)
+        {
+            return;
+        }
+
+        IntPtr foreground = ProcessQuery.GetForegroundWindow();
+        if (foreground != IntPtr.Zero && foreground != _lastEvaluatedWindow)
+        {
+            Evaluate(foreground);
+        }
+    }
+
     private void OnForegroundChanged(object? sender, ForegroundChangedEventArgs args)
     {
         if (!_host.Settings.Automation.Enabled)
@@ -317,6 +347,8 @@ public sealed class AutomationService : IDisposable
         {
             return;
         }
+
+        _lastEvaluatedWindow = window;
 
         try
         {
@@ -422,7 +454,14 @@ public sealed class AutomationService : IDisposable
 
         _disposed = true;
         _watcher.ForegroundChanged -= OnForegroundChanged;
+        _watcher.DesktopSwitched -= OnDesktopSwitched;
         _watcher.Dispose();
+
+        if (_foregroundPollTimer is not null)
+        {
+            _foregroundPollTimer.Stop();
+            _foregroundPollTimer.Tick -= OnForegroundPollTick;
+        }
 
         if (_profilesWatcher is not null)
         {

@@ -17,6 +17,7 @@ public sealed partial class GamesPage : Page
     private AutomationService? _automation;
     private bool _suppressToggle;
     private bool _reloading;
+    private DateTimeOffset _suppressToggleUntil;
 
     public GamesPage()
     {
@@ -73,6 +74,8 @@ public sealed partial class GamesPage : Page
         {
             _suppressToggle = false;
             _reloading = false;
+            // Container realisation fires Toggled after the list is rebuilt; ignore those.
+            _suppressToggleUntil = DateTimeOffset.UtcNow.AddMilliseconds(400);
         }
 
         bool empty = Items.Count == 0;
@@ -197,7 +200,7 @@ public sealed partial class GamesPage : Page
 
     private void Enabled_Toggled(object sender, RoutedEventArgs e)
     {
-        if (_suppressToggle || _reloading || _automation is null)
+        if (_suppressToggle || _reloading || DateTimeOffset.UtcNow < _suppressToggleUntil || _automation is null)
         {
             return;
         }

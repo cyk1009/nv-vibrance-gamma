@@ -27,6 +27,7 @@ public sealed class AutomationService : IDisposable
     private readonly DispatcherQueueTimer? _debounce;
     private readonly DispatcherQueueTimer? _profilesReloadTimer;
     private IntPtr _pendingWindow;
+    private DateTimeOffset _ignoreWatcherUntil;
     private bool _skipDesktopVibranceWrite;
     private bool _disposed;
 
@@ -144,7 +145,7 @@ public sealed class AutomationService : IDisposable
         }
 
         Profiles = ProfileStore.Sanitize(profiles);
-        bool saved = _profileStore.Save(Profiles);
+        bool saved = SaveProfilesToDisk();
         ReloadProfiles();
 
         if (Profiles.FirstOrDefault(existing => existing.Id == profile.Id) is { } updated)
@@ -180,7 +181,7 @@ public sealed class AutomationService : IDisposable
         bool wasActive = ActiveProfile?.Id == profileId;
 
         Profiles = Profiles.Where(profile => profile.Id != profileId).ToList();
-        bool saved = _profileStore.Save(Profiles);
+        bool saved = SaveProfilesToDisk();
 
         if (wasActive)
         {
@@ -197,6 +198,13 @@ public sealed class AutomationService : IDisposable
     {
         Profiles = _profileStore.Load();
         StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Persists profiles and suppresses the watcher echo for this write.</summary>
+    private bool SaveProfilesToDisk()
+    {
+        _ignoreWatcherUntil = DateTimeOffset.UtcNow.AddSeconds(2);
+        return _profileStore.Save(Profiles);
     }
 
     /// <summary>Re-evaluates the current foreground window (used after display changes).</summary>
@@ -235,6 +243,13 @@ public sealed class AutomationService : IDisposable
 
     private void OnProfilesFileChanged(object sender, FileSystemEventArgs args)
     {
+        // Ignore the change notifications caused by our own saves; reacting to them rebuilds
+        // the games list and can make recycled ToggleSwitch containers write to other rows.
+        if (DateTimeOffset.UtcNow < _ignoreWatcherUntil)
+        {
+            return;
+        }
+
         // Editors may write the file in several steps; wait briefly before reading it.
         if (_profilesReloadTimer is not null)
         {
@@ -339,7 +354,7 @@ public sealed class AutomationService : IDisposable
         ApplyProfileValues(profile, window);
 
         profile.LastUsedUtc = DateTimeOffset.UtcNow;
-        _profileStore.Save(Profiles);
+        SaveProfilesToDisk();
 
         Log.Info($"Activated profile '{profile.Name}' ({profile.VibrancePercent:0}%).");
         StateChanged?.Invoke(this, EventArgs.Empty);

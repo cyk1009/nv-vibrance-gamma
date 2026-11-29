@@ -91,6 +91,40 @@
 
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="14">
+                    <TextBlock Text="自动切换" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="切屏时自动调整颜色与伽马" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="关闭后等同暂停：只保留桌面设置，不再因前台窗口套用游戏档案。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="AutoSwitchToggle" Grid.Column="1" Toggled="AutoSwitchToggle_Toggled" />
+                    </Grid>
+
+                    <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="仅在游戏完全退出后恢复" Style="{StaticResource SettingRowTitleTextStyle}" />
+                            <TextBlock Text="开启后切到桌面/其他窗口时保持游戏颜色，直到游戏进程退出。"
+                                       Style="{StaticResource MutedCaptionTextStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="RestoreOnExitToggle" Grid.Column="1" Toggled="RestoreOnExitToggle_Toggled" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="14">
                     <TextBlock Text="伽马" Style="{StaticResource SectionTitleTextStyle}" />
 
                     <Grid ColumnSpacing="16">

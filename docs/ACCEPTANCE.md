@@ -69,6 +69,16 @@
       关闭正在生效的档案会立即恢复桌面（实测 Tarkov=On、QQ=Off，互不影响）
 - [x] 提权游戏无法读取进程路径时，回退按窗口标题匹配档案
 
+## 自动切换策略（2026-11-30）
+
+- [x] 设置页「切屏时自动调整颜色与伽马」总开关：关闭即暂停并恢复桌面，标题栏开关/托盘同步
+- [x] 设置页「仅在游戏完全退出后恢复」：默认关闭，保持旧行为
+- [x] 实测（Notepad 档案 80%）：聚焦后 level 38；切到应用后日志 `Keeping game colours until the game process exits`，level 保持 38
+- [x] 结束 Notepad 进程后 1 秒内 `Game process ... exited` + `Restored desktop colour settings`，level 回到 0
+- [x] 关闭总开关后 settings.automation.enabled=false、标题栏切到「暂停」；再开启恢复
+- [x] 关闭「退出后恢复」开关立即写回 false，行为回到切走即恢复
+- [ ] 多游戏同时运行时的档案切换（逻辑已实现，待真实游戏验证）
+
 ## P4（设置、本地化、收尾）
 
 - [x] 设置页接线：后端偏好、开机自启（HKCU Run）、启动最小化、关闭到托盘、自动修复伽马、HDR 强制、主题

@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window
     private AutomationService? _automation;
     private GlobalHotKey? _pauseHotKey;
     private bool _forceClose;
+    private bool _syncingPause;
 
     public MainWindow()
     {
@@ -158,6 +159,11 @@ public sealed partial class MainWindow : Window
 
     private void ApplyPause(bool enabled)
     {
+        if (_syncingPause)
+        {
+            return;
+        }
+
         if (_automation is not null)
         {
             _automation.SetPaused(!enabled);
@@ -166,18 +172,34 @@ public sealed partial class MainWindow : Window
         {
             _host.Settings.Automation.Enabled = enabled;
             _host.Save();
-        }
-
-        _tray?.SetPaused(!enabled);
-        if (AutomationToggle.IsOn != enabled)
-        {
-            AutomationToggle.IsOn = enabled;
+            _tray?.SetPaused(!enabled);
         }
 
         UpdateAutomationStatus();
     }
 
-    private void OnAutomationStateChanged(object? sender, EventArgs e) => UpdateAutomationStatus();
+    private void OnAutomationStateChanged(object? sender, EventArgs e)
+    {
+        if (_automation is not null)
+        {
+            _syncingPause = true;
+            try
+            {
+                if (AutomationToggle.IsOn != !_automation.IsPaused)
+                {
+                    AutomationToggle.IsOn = !_automation.IsPaused;
+                }
+
+                _tray?.SetPaused(_automation.IsPaused);
+            }
+            finally
+            {
+                _syncingPause = false;
+            }
+        }
+
+        UpdateAutomationStatus();
+    }
 
     public void ReloadHotKey() => RegisterHotKeyFromSettings();
 

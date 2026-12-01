@@ -1,2 +1,2 @@
-b99ce64e70a09a446990e5f44f108d3ab24a33359d54a720fc4c44607c13ce8a  VibranceStudio-Release-win-x64.zip
-e4908d05a686574d802b679d6226ebfaec31436dfa6589e159456d39e6621c14  VibranceStudio-Setup-1.0.2.exe
+fbd607fc8930250de177483f8644f4676e94fad4fbf56cb792ee103cd87650ae  VibranceStudio-Release-win-x64.zip
+c949ec185e3e94e4c9d11265452e3a398b0a296349ea7f0df3e7992e7f2ef025  VibranceStudio-Setup-1.0.3.exe

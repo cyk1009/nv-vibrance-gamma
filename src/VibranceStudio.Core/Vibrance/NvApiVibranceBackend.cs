@@ -45,6 +45,37 @@ public sealed class NvApiVibranceBackend : IVibranceBackend
 
     public IReadOnlyList<VibranceDisplay> Displays => _displays;
 
+    public void RefreshDisplays()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        List<VibranceDisplay> previous = _displays.ToList();
+        _api.RefreshDisplays();
+        if (_api.Displays.Count == 0)
+        {
+            return;
+        }
+
+        _displays.Clear();
+        foreach (NvApiNative.NativeDisplay display in _api.Displays)
+        {
+            _displays.Add(new VibranceDisplay(
+                display.DeviceName,
+                display.Handle,
+                display.MinLevel,
+                display.MaxLevel,
+                display.DefaultLevel));
+        }
+
+        if (_displays.Count == 0)
+        {
+            _displays.AddRange(previous);
+        }
+    }
+
     public int GetCurrentLevel(VibranceDisplay display)
     {
         ArgumentNullException.ThrowIfNull(display);

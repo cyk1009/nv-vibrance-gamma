@@ -34,6 +34,7 @@ public sealed class AutomationService : IDisposable
     private uint _activeGameProcessId;
     private string _activeGameProcessName = string.Empty;
     private bool _loggedKeepWhileBackground;
+    private bool _activeProfileInBackground;
     private IntPtr _pendingWindow;
     private DateTimeOffset _ignoreWatcherUntil;
     private bool _skipDesktopVibranceWrite;
@@ -249,6 +250,45 @@ public sealed class AutomationService : IDisposable
         UpdateProcessExitTimer();
     }
 
+    /// <summary>
+    /// Re-applies the currently intended colours after a display mode/topology change.
+    /// Both the NVIDIA display handles and the ramp are rewritten; re-evaluating alone is
+    /// not enough because the active profile is unchanged and would short-circuit.
+    /// </summary>
+    public void ReapplyCurrentState()
+    {
+        try
+        {
+            _vibrance.RefreshDisplays();
+
+            if (ActiveProfile is not null)
+            {
+                IntPtr foreground = ProcessQuery.GetForegroundWindow();
+                ProcessInfo info = ProcessQuery.FromWindow(foreground);
+                if (info.ProcessId != 0)
+                {
+                    _activeGameProcessId = info.ProcessId;
+                    _activeGameProcessName = info.ProcessName;
+                }
+
+                ApplyProfileValues(ActiveProfile, foreground);
+                UpdateProcessExitTimer();
+                Log.Info($"Re-applied profile '{ActiveProfile.Name}' after display change.");
+            }
+            else
+            {
+                ApplyDesktopState();
+                Log.Info("Re-applied desktop colour settings after display change.");
+            }
+
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception exception)
+        {
+            Log.Error("Re-applying colours after a display change failed.", exception);
+        }
+    }
+
     private void AdoptInitialVibrance()
     {
         if (_host.Settings.VibranceInitialized || !_vibrance.IsAvailable || _vibrance.Displays.Count == 0)
@@ -397,10 +437,14 @@ public sealed class AutomationService : IDisposable
             {
                 Deactivate();
             }
-            else if (ActiveProfile is not null && !_loggedKeepWhileBackground)
+            else if (ActiveProfile is not null)
             {
-                _loggedKeepWhileBackground = true;
-                Log.Info("Keeping game colours until the game process exits.");
+                _activeProfileInBackground = true;
+                if (!_loggedKeepWhileBackground)
+                {
+                    _loggedKeepWhileBackground = true;
+                    Log.Info("Keeping game colours until the game process exits.");
+                }
             }
 
             return;
@@ -413,9 +457,17 @@ public sealed class AutomationService : IDisposable
                 _activeGameProcessId = info.ProcessId;
                 _activeGameProcessName = info.ProcessName;
                 _loggedKeepWhileBackground = false;
+                _activeProfileInBackground = false;
                 ApplyProfileValues(match, window);
                 UpdateProcessExitTimer();
                 Log.Info($"Game restarted (pid {info.ProcessId}); re-applied profile '{match.Name}'.");
+            }
+            else if (_activeProfileInBackground)
+            {
+                // The game may have reset the ramp while it was in the background.
+                _activeProfileInBackground = false;
+                ApplyProfileValues(match, window);
+                Log.Info($"Returned to profile '{match.Name}'; re-applied colour settings.");
             }
 
             return;
@@ -432,6 +484,7 @@ public sealed class AutomationService : IDisposable
         _activeGameProcessId = info.ProcessId;
         _activeGameProcessName = info.ProcessName;
         _loggedKeepWhileBackground = false;
+        _activeProfileInBackground = false;
 
         ApplyProfileValues(profile, window);
         UpdateProcessExitTimer();
@@ -521,6 +574,7 @@ public sealed class AutomationService : IDisposable
         _activeGameProcessId = 0;
         _activeGameProcessName = string.Empty;
         _loggedKeepWhileBackground = false;
+        _activeProfileInBackground = false;
         _processExitTimer?.Stop();
     }
 

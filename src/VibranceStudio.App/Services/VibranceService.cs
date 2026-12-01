@@ -36,6 +36,14 @@ public sealed class VibranceService : IDisposable
 
     public IReadOnlyList<VibranceDisplay> Displays => _backend.Displays;
 
+    public void RefreshDisplays()
+    {
+        if (_backend.IsAvailable)
+        {
+            _backend.RefreshDisplays();
+        }
+    }
+
     public int CurrentLevel(VibranceDisplay display) => _backend.GetCurrentLevel(display);
 
     public double CurrentPercent(VibranceDisplay display)

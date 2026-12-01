@@ -322,8 +322,17 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(() =>
         {
             _host.RefreshDisplays();
-            _host.ApplyDesktopGammaToAll();
-            _automation?.Reevaluate();
+            if (_automation is not null)
+            {
+                // Re-applies the active profile (or the desktop values) with refreshed
+                // NVIDIA handles and a fresh GDI ramp.
+                _automation.ReapplyCurrentState();
+            }
+            else
+            {
+                _host.ApplyDesktopGammaToAll();
+            }
+
             UpdateAutomationStatus();
         });
     }

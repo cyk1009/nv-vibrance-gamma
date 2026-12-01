@@ -53,6 +53,29 @@ internal sealed class NvApiNative : IDisposable
 
     public List<NativeDisplay> Displays { get; } = new();
 
+    /// <summary>Re-enumerates displays without reloading nvapi64.dll.</summary>
+    public void RefreshDisplays()
+    {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
+        try
+        {
+            Displays.Clear();
+            EnumerateDisplays();
+            if (Displays.Count == 0)
+            {
+                Log.Warn("NVAPI display refresh returned no controllable displays.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("NVAPI display refresh failed.", exception);
+        }
+    }
+
     internal sealed record NativeDisplay(string DeviceName, IntPtr Handle, int MinLevel, int MaxLevel, int DefaultLevel);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

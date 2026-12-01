@@ -61,6 +61,12 @@ public interface IVibranceBackend : IDisposable
 
     /// <summary>Finds the backend display that maps to a GDI device name.</summary>
     VibranceDisplay? FindDisplay(string deviceName);
+
+    /// <summary>
+    /// Re-enumerates displays after a mode/topology change. Handles can become stale when
+    /// monitors are reconnected, so both the device mapping and driver handles are refreshed.
+    /// </summary>
+    void RefreshDisplays();
 }
 
 /// <summary>Backend used when the vendor API is unavailable; every call is a no-op.</summary>
@@ -89,6 +95,10 @@ public sealed class NullVibranceBackend : IVibranceBackend
     public bool SetLevel(VibranceDisplay display, int level) => false;
 
     public VibranceDisplay? FindDisplay(string deviceName) => null;
+
+    public void RefreshDisplays()
+    {
+    }
 
     public void Dispose()
     {

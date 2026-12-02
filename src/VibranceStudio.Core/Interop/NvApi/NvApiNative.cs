@@ -27,6 +27,9 @@ internal sealed class NvApiNative : IDisposable
     private const uint IdGetDvcInfo = 0x4085DE45;
     private const uint IdGetDvcInfoEx = 0x0E45002D;
     private const uint IdSetDvcLevel = 0x172409B4;
+    private const uint IdGpuGetConnectedDisplayIds = 0x0078DBA2;
+    private const uint IdDispGetDisplayHandleFromDisplayId = 0x96437923;
+    private const uint IdDispSetTargetGammaCorrection = 0x7082A053;
 
     private const int MaxPhysicalGpus = 64;
 
@@ -44,6 +47,11 @@ internal sealed class NvApiNative : IDisposable
     private GetDvcInfoDelegate? _getDvcInfo;
     private GetDvcInfoExDelegate? _getDvcInfoEx;
     private SetDvcLevelDelegate? _setDvcLevel;
+    private GetConnectedDisplayIdsDelegate? _getConnectedDisplayIds;
+    private GetDisplayHandleFromDisplayIdDelegate? _getDisplayHandleFromDisplayId;
+    private SetTargetGammaCorrectionDelegate? _setTargetGammaCorrection;
+    private IntPtr _gpuHandle;
+    private readonly Dictionary<string, uint> _displayIds = new(StringComparer.OrdinalIgnoreCase);
 
     public bool IsInitialized { get; private set; }
 
@@ -52,6 +60,46 @@ internal sealed class NvApiNative : IDisposable
     public string DriverVersion { get; private set; } = string.Empty;
 
     public List<NativeDisplay> Displays { get; } = new();
+
+    public bool SupportsGammaCorrection => _setTargetGammaCorrection is not null && _getConnectedDisplayIds is not null;
+
+    public int DisplayIdCount => _displayIds.Count;
+
+    public bool TryGetDisplayId(string deviceName, out uint displayId)
+    {
+        displayId = 0;
+        return !string.IsNullOrWhiteSpace(deviceName) && _displayIds.TryGetValue(deviceName, out displayId);
+    }
+
+    /// <summary>Writes a 3x1024 float gamma ramp through NvAPI_DISP_SetTargetGammaCorrection.</summary>
+    public bool SetGammaCorrection(uint displayId, float[] ramp)
+    {
+        if (_setTargetGammaCorrection is null)
+        {
+            return false;
+        }
+
+        if (ramp is not { Length: 3072 })
+        {
+            throw new ArgumentException("Gamma ramp must contain 3x1024 floats.", nameof(ramp));
+        }
+
+        var correction = new NvGammaCorrectionEx
+        {
+            Version = (uint)Marshal.SizeOf<NvGammaCorrectionEx>() | (1u << 16),
+            Ramp = ramp,
+            Unknown = 1,
+        };
+
+        int status = _setTargetGammaCorrection(displayId, ref correction);
+        if (status != 0)
+        {
+            Log.Warn($"NvAPI_DISP_SetTargetGammaCorrection failed for display 0x{displayId:X8}: {status}.");
+            return false;
+        }
+
+        return true;
+    }
 
     /// <summary>Re-enumerates displays without reloading nvapi64.dll.</summary>
     public void RefreshDisplays()
@@ -64,7 +112,9 @@ internal sealed class NvApiNative : IDisposable
         try
         {
             Displays.Clear();
+            _displayIds.Clear();
             EnumerateDisplays();
+            EnumerateDisplayIds();
             if (Displays.Count == 0)
             {
                 Log.Warn("NVAPI display refresh returned no controllable displays.");
@@ -196,6 +246,7 @@ internal sealed class NvApiNative : IDisposable
             }
 
             EnumerateDisplays();
+            EnumerateDisplayIds();
             if (Displays.Count == 0)
             {
                 error = "没有可控制的 NVIDIA 显示器（笔记本或由核显驱动的屏幕可能不支持数字振动）。";
@@ -253,6 +304,9 @@ internal sealed class NvApiNative : IDisposable
             _getDvcInfo = GetDelegate<GetDvcInfoDelegate>(IdGetDvcInfo) ?? throw new EntryPointNotFoundException("NvAPI_DVC_GetDVCInfo");
             _getDvcInfoEx = GetDelegate<GetDvcInfoExDelegate>(IdGetDvcInfoEx) ?? throw new EntryPointNotFoundException("NvAPI_DVC_GetDVCInfoEx");
             _setDvcLevel = GetDelegate<SetDvcLevelDelegate>(IdSetDvcLevel) ?? throw new EntryPointNotFoundException("NvAPI_SetDVCLevel");
+            _getConnectedDisplayIds = GetDelegate<GetConnectedDisplayIdsDelegate>(IdGpuGetConnectedDisplayIds);
+            _getDisplayHandleFromDisplayId = GetDelegate<GetDisplayHandleFromDisplayIdDelegate>(IdDispGetDisplayHandleFromDisplayId);
+            _setTargetGammaCorrection = GetDelegate<SetTargetGammaCorrectionDelegate>(IdDispSetTargetGammaCorrection);
             return true;
         }
         catch (EntryPointNotFoundException exception)
@@ -279,6 +333,8 @@ internal sealed class NvApiNative : IDisposable
             error = $"枚举 NVIDIA GPU 失败（{status}）。";
             return false;
         }
+
+        _gpuHandle = handles[0];
 
         if (_gpuGetFullName is not null)
         {
@@ -319,6 +375,56 @@ internal sealed class NvApiNative : IDisposable
         }
     }
 
+    private void EnumerateDisplayIds()
+    {
+        if (_getConnectedDisplayIds is null || _getDisplayHandleFromDisplayId is null || _gpuHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_getConnectedDisplayIds(_gpuHandle, null, out uint count, 0) != 0 || count == 0)
+            {
+                return;
+            }
+
+            var ids = new NvGpuDisplayIds[count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i].Version = (uint)Marshal.SizeOf<NvGpuDisplayIds>() | (3u << 16);
+            }
+
+            uint capacity = count;
+            if (_getConnectedDisplayIds(_gpuHandle, ids, out capacity, 0) != 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < capacity; i++)
+            {
+                if (_getDisplayHandleFromDisplayId(ids[i].DisplayId, out IntPtr handle) != 0)
+                {
+                    continue;
+                }
+
+                var nameBuffer = new byte[64];
+                if (_getAssociatedDisplayName is not null && _getAssociatedDisplayName(handle, nameBuffer) == 0)
+                {
+                    string deviceName = ReadAnsi(nameBuffer);
+                    if (deviceName.Length > 0)
+                    {
+                        _displayIds[deviceName] = ids[i].DisplayId;
+                    }
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            Log.Warn("NVAPI display-id enumeration failed.", exception);
+        }
+    }
+
     private void ReadDriverVersion()
     {
         if (_getDriverAndBranchVersion is not null)
@@ -347,6 +453,35 @@ internal sealed class NvApiNative : IDisposable
             DriverVersion = $"{version.DriverVersion / 100}.{version.DriverVersion % 100:00}";
         }
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NvGpuDisplayIds
+    {
+        public uint Version;
+        public int ConnectorType;
+        public uint DisplayId;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NvGammaCorrectionEx
+    {
+        public uint Version;
+
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 3 * 1024)]
+        public float[] Ramp;
+
+        public uint Unknown;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int GetConnectedDisplayIdsDelegate(IntPtr gpu, [In, Out] NvGpuDisplayIds[]? ids, out uint count, uint flags);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int GetDisplayHandleFromDisplayIdDelegate(uint displayId, out IntPtr display);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int SetTargetGammaCorrectionDelegate(uint displayId, ref NvGammaCorrectionEx correction);
 
     private static string ReadAnsi(byte[] buffer)
     {

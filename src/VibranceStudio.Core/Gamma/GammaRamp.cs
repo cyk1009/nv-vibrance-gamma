@@ -54,6 +54,27 @@ public sealed class GammaRamp
 
     public ushort[] ToArray() => (ushort[])_values.Clone();
 
+    /// <summary>Resamples this 256-entry ramp into the 3x1024 float layout NVAPI expects.</summary>
+    public float[] ToNvidia()
+    {
+        var values = new float[Channels * 1024];
+        for (int channel = 0; channel < Channels; channel++)
+        {
+            int offset = channel * 1024;
+            for (int index = 0; index < 1024; index++)
+            {
+                double position = index * (Entries - 1) / 1023.0;
+                int low = (int)Math.Floor(position);
+                int high = Math.Min(Entries - 1, low + 1);
+                double fraction = position - low;
+                double value = Get(channel, low) * (1.0 - fraction) + Get(channel, high) * fraction;
+                values[offset + index] = (float)(value / ushort.MaxValue);
+            }
+        }
+
+        return values;
+    }
+
     public bool IsIdentity()
     {
         for (int channel = 0; channel < Channels; channel++)

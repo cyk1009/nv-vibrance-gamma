@@ -17,6 +17,24 @@ public static class GammaCurve
         return Math.Clamp(Math.Pow(y, 1.0 / gamma), 0.0, 1.0);
     }
 
+    /// <summary>Builds the 3x1024 float ramp used by NvAPI_DISP_SetTargetGammaCorrection.</summary>
+    public static float[] BuildNvidia(GammaSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var values = new float[GammaRamp.Channels * 1024];
+        for (int channel = 0; channel < GammaRamp.Channels; channel++)
+        {
+            int offset = channel * 1024;
+            for (int index = 0; index < 1024; index++)
+            {
+                double x = index / 1023.0;
+                values[offset + index] = (float)Evaluate(settings, channel, x);
+            }
+        }
+
+        return values;
+    }
+
     /// <summary>Builds the 256-entry ramp that is handed to the graphics driver.</summary>
     public static GammaRamp Build(GammaSettings settings)
     {

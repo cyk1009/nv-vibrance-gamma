@@ -29,6 +29,7 @@ public sealed record GammaApplyResult(GammaApplyStatus Status, string DeviceName
 public sealed class GammaService : IDisposable
 {
     private readonly IRampAccess _access;
+    private readonly NvApiGammaAccess? _nvGamma;
     private readonly IGammaBaselineStore _baselineStore;
     private readonly Dictionary<string, GammaRamp> _baselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _baselineNames = new(StringComparer.OrdinalIgnoreCase);
@@ -36,10 +37,16 @@ public sealed class GammaService : IDisposable
     private readonly object _gate = new();
     private bool _disposed;
 
-    public GammaService(IRampAccess access, IGammaBaselineStore baselineStore)
+    public GammaService(IRampAccess access, IGammaBaselineStore baselineStore, NvApiGammaAccess? nvGamma = null)
     {
         _access = access ?? throw new ArgumentNullException(nameof(access));
+        _nvGamma = nvGamma;
         _baselineStore = baselineStore ?? throw new ArgumentNullException(nameof(baselineStore));
+
+        if (OperatingSystem.IsWindows() && _nvGamma?.IsAvailable == true)
+        {
+            Log.Info("Gamma backend: NVIDIA NVAPI (NvAPI_DISP_SetTargetGammaCorrection).");
+        }
 
         try
         {
@@ -184,6 +191,12 @@ public sealed class GammaService : IDisposable
                 return false;
             }
 
+            if (OperatingSystem.IsWindows() && _nvGamma?.IsAvailable == true)
+            {
+                // The NVAPI path has no read-back; repairs happen on display/foreground events.
+                return false;
+            }
+
             GammaRamp? current = _access.Read(display.DeviceName);
             if (current is null || current.MaxDelta(expected) == 0)
             {
@@ -219,7 +232,15 @@ public sealed class GammaService : IDisposable
         GammaRamp? current = _access.Read(display.DeviceName);
         if (current is null)
         {
-            return false;
+            if (OperatingSystem.IsWindows() && _nvGamma?.IsAvailable == true)
+            {
+                // NVAPI has no public getter; use identity as the restore baseline.
+                current = GammaRamp.Identity();
+            }
+            else
+            {
+                return false;
+            }
         }
 
         _baselines[display.DeviceName] = current;
@@ -236,6 +257,13 @@ public sealed class GammaService : IDisposable
     {
         string deviceName = display.DeviceName;
         GammaRamp? previous = _lastApplied.TryGetValue(deviceName, out GammaRamp? applied) ? applied : previousFallback;
+
+        if (OperatingSystem.IsWindows() && _nvGamma?.IsAvailable == true && _nvGamma.TryWriteRamp(deviceName, target))
+        {
+            _lastApplied[deviceName] = target;
+            Log.Info($"Applied gamma through NVAPI ({deviceName}).");
+            return new GammaApplyResult(successStatus, deviceName);
+        }
 
         if (!_access.TryWrite(deviceName, target))
         {

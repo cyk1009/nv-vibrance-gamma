@@ -40,7 +40,6 @@ public sealed partial class SettingsPage : Page
             HdrToggle.IsOn = settings.ApplyGammaInHdr;
             ThemeCombo.SelectedIndex = (int)settings.Theme;
             HotkeyCombo.SelectedIndex = (int)settings.Hotkey;
-            AutoSwitchToggle.IsOn = settings.Automation.Enabled;
             RestoreOnExitToggle.IsOn = settings.Automation.RestoreOnGameExit;
             DataPathText.Text = $"配置与日志：{AppPaths.DataDirectory}";
         }
@@ -142,28 +141,6 @@ public sealed partial class SettingsPage : Page
 
         host.Settings.ApplyGammaInHdr = HdrToggle.IsOn;
         host.Save();
-    }
-
-    private void AutoSwitchToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_loading || Host is not { } host)
-        {
-            return;
-        }
-
-        if (App.Automation is { } automation)
-        {
-            automation.SetPaused(!AutoSwitchToggle.IsOn);
-        }
-        else
-        {
-            host.Settings.Automation.Enabled = AutoSwitchToggle.IsOn;
-            host.Save();
-        }
-
-        ShowStatus(AutoSwitchToggle.IsOn
-            ? "已开启切屏自动调整。"
-            : "已暂停自动切换，仅保留桌面设置。", InfoBarSeverity.Informational);
     }
 
     private void RestoreOnExitToggle_Toggled(object sender, RoutedEventArgs e)

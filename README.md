@@ -98,8 +98,7 @@ WinUI 3 的 XAML 编译器只在 Windows 上可用，因此 App 无法在 WSL �
 
 ## 已知限制
 
-- NVIDIA 伽马使用未公开的 `NvAPI_DISP_SetTargetGammaCorrection`（NVIDIA 控制面板同路径），驱动更新可能改变行为；不可用时自动回退 `SetDeviceGammaRamp`。
-- 伽马只在 SDR 下可靠；HDR / Windows 11 自动颜色管理（ACM）下行为未定义，应用会探测并默认拒绝写入。
+- `SetDeviceGammaRamp` 只在 SDR 下有效；HDR / Windows 11 自动颜色管理（ACM）下行为未定义，应用会探测并默认拒绝写入。
 - 显示器模式切换、驱动重置、锁屏后系统会重置 ramp，应用会在这些事件后重放。
 - 数字振动仅支持由 NVIDIA GPU 驱动的显示器；Intel 不提供公开接口。
 - UWP / Game Pass 游戏由 `ApplicationFrameHost` 托管，只能按进程名回退匹配。

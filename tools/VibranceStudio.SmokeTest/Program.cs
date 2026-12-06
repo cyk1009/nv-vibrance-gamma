@@ -32,7 +32,7 @@ internal static class Program
             return 0;
         }
 
-        string[] supported = { "--list-displays", "--gamma-test", "--gamma-info", "--vibrance-test", "--vibrance-probe", "--vibrance-info", "--vibrance-set", "--restore-baseline", "--nvgamma-test", "--all" };
+        string[] supported = { "--list-displays", "--gamma-test", "--gamma-info", "--vibrance-test", "--vibrance-probe", "--vibrance-info", "--vibrance-set", "--restore-baseline", "--all" };
         for (int index = 0; index < args.Length; index++)
         {
             string argument = args[index];
@@ -96,11 +96,6 @@ internal static class Program
         if (HasFlag(args, "--restore-baseline"))
         {
             failures += RestoreBaseline();
-        }
-
-        if (HasFlag(args, "--nvgamma-test"))
-        {
-            failures += NvGammaTest();
         }
 
         return failures == 0 ? 0 : 1;
@@ -231,42 +226,6 @@ internal static class Program
         if (failures == 0)
         {
             Console.WriteLine("gamma test: PASS");
-        }
-
-        return failures;
-    }
-
-    private static int NvGammaTest()
-    {
-        Console.WriteLine("== NVIDIA gamma (NvAPI_DISP_SetTargetGammaCorrection) ==");
-        using var nv = new NvApiGammaAccess();
-        if (!nv.IsAvailable)
-        {
-            Console.WriteLine($"FAIL: {nv.ErrorMessage}");
-            return 1;
-        }
-
-        IReadOnlyList<DisplayInfo> displays = new DisplayService().Refresh();
-        int failures = 0;
-        foreach (DisplayInfo display in displays)
-        {
-            bool applied = nv.TryWrite(display.DeviceName, new GammaSettings { Gamma = 1.5 });
-            Console.WriteLine($"  {display.DeviceName}: write 1.5 -> {applied}");
-            if (!applied)
-            {
-                failures++;
-            }
-        }
-
-        Thread.Sleep(1000);
-        foreach (DisplayInfo display in displays)
-        {
-            bool restored = nv.TryWrite(display.DeviceName, new GammaSettings());
-            Console.WriteLine($"  {display.DeviceName}: restore neutral -> {restored}");
-            if (!restored)
-            {
-                failures++;
-            }
         }
 
         return failures;

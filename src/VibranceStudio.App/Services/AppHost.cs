@@ -17,7 +17,6 @@ public sealed class AppHost : IDisposable
     private readonly SettingsStore _settingsStore = new();
     private readonly DisplayService _displayService = new();
     private readonly GdiGammaRampAccess _rampAccess = new();
-    private readonly NvApiGammaAccess _nvGammaAccess = new();
     private readonly GammaService _gammaService;
     private DispatcherQueueTimer? _repairTimer;
     private bool _disposed;
@@ -25,7 +24,7 @@ public sealed class AppHost : IDisposable
     public AppHost()
     {
         Settings = _settingsStore.Load();
-        _gammaService = new GammaService(_rampAccess, new JsonGammaBaselineStore(), _nvGammaAccess);
+        _gammaService = new GammaService(_rampAccess, new JsonGammaBaselineStore());
         RefreshDisplays();
 
         if (Settings.AutoRepairGamma)
@@ -194,7 +193,6 @@ public sealed class AppHost : IDisposable
         try
         {
             _gammaService.RestoreAll();
-        _nvGammaAccess.Dispose();
         }
         catch (Exception exception)
         {

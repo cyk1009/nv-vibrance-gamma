@@ -17,6 +17,17 @@ ramp[i] = round(out * 65535)
 
 默认参数必须得到精确恒等 ramp（`i * 257`），单元测试已覆盖。
 
+## 显示器原生伽马（EDID）
+
+伽马页显示器下拉框会显示 EDID 中的原生伽马（通常 2.20）。读取方式：
+
+- 由 `DISPLAYCONFIG_TARGET_DEVICE_NAME.monitorDevicePath` 拼出
+  `HKLM\SYSTEM\CurrentControlSet\Enum\...\Device Parameters`
+- 读取 `EDID` 二进制值的第 `0x17` 字节：`gamma = (byte + 100) / 100`
+- `0x00` 或 `0xFF` 视为未声明，界面不显示
+
+这只影响显示信息，不改变写入的 ramp；应用默认伽马 1.0 表示在显示器原生伽马上不做额外校正。
+
 ## 写入方式
 
 - 每台显示器一个 GDI DC：`CreateDC("DISPLAY", deviceName, NULL, NULL)`，`deviceName` 形如 `\\.\DISPLAY1`。

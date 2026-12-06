@@ -64,6 +64,7 @@ public sealed class DisplayService
                 Height = (int)height,
                 RefreshHz = (int)refresh,
                 Hdr = target?.Hdr ?? HdrState.Unsupported,
+                EdidGamma = TryReadEdidGamma(target?.MonitorPath ?? string.Empty),
             });
         }
 
@@ -94,6 +95,71 @@ public sealed class DisplayService
         string deviceName = info.szDevice;
         return _displays.FirstOrDefault(display => string.Equals(display.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase));
     }
+
+    private const uint KeyRead = 0x20019;
+    private const uint RegBinary = 3;
+    private static readonly IntPtr HkeyLocalMachine = new(unchecked((int)0x80000002));
+
+    /// <summary>Reads the EDID gamma byte (0x17) through the monitor's registry key.</summary>
+    private static double? TryReadEdidGamma(string monitorPath)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(monitorPath))
+        {
+            return null;
+        }
+
+        string path = monitorPath;
+        if (path.StartsWith(@"\\?\", StringComparison.Ordinal))
+        {
+            path = path[4..];
+        }
+
+        int guidSeparator = path.LastIndexOf('#');
+        if (guidSeparator > 0)
+        {
+            path = path[..guidSeparator];
+        }
+
+        string keyPath = @"SYSTEM\CurrentControlSet\Enum\" + path.Replace('#', '\\') + @"\Device Parameters";
+        if (RegOpenKeyExW(HkeyLocalMachine, keyPath, 0, KeyRead, out IntPtr key) != 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            uint type = 0;
+            uint size = 0;
+            int status = RegQueryValueExW(key, "EDID", IntPtr.Zero, out type, null, ref size);
+            const int ErrorMoreData = 234;
+            if ((status != 0 && status != ErrorMoreData) || type != RegBinary || size < 128)
+            {
+                return null;
+            }
+
+            var data = new byte[size];
+            if (RegQueryValueExW(key, "EDID", IntPtr.Zero, out type, data, ref size) != 0)
+            {
+                return null;
+            }
+
+            byte gammaByte = data[0x17];
+            return gammaByte is 0 or 0xFF ? null : (gammaByte + 100) / 100.0;
+        }
+        finally
+        {
+            RegCloseKey(key);
+        }
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int RegOpenKeyExW(IntPtr hKey, string subKey, uint options, uint samDesired, out IntPtr result);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int RegQueryValueExW(IntPtr hKey, string valueName, IntPtr reserved, out uint type, byte[]? data, ref uint dataSize);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern int RegCloseKey(IntPtr hKey);
 
     private bool OnMonitor(IntPtr hMonitor, IntPtr hdc, ref Rect rect, IntPtr data)
     {

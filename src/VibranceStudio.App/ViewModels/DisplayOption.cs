@@ -14,7 +14,10 @@ public sealed class DisplayOption
 
     public string Title => Display.IsPrimary ? $"{Display.DisplayLabel}（主显示器）" : Display.DisplayLabel;
 
-    public string Subtitle => $"{Display.ResolutionLabel} · {Display.Hdr.Describe()}";
+    public string Subtitle =>
+        Display.EdidGamma is { } gamma
+            ? $"{Display.ResolutionLabel} · {Display.Hdr.Describe()} · 原生伽马 {gamma:0.00}（EDID）"
+            : $"{Display.ResolutionLabel} · {Display.Hdr.Describe()}";
 
     public string DeviceName => Display.DeviceName;
 

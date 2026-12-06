@@ -129,6 +129,7 @@ internal static class Program
             Console.WriteLine($"      name      : {display.DisplayLabel}");
             Console.WriteLine($"      mode      : {display.ResolutionLabel}");
             Console.WriteLine($"      advanced  : {display.Hdr.Describe()}");
+            Console.WriteLine($"      edidGamma : {display.EdidGamma?.ToString("0.00") ?? "unknown"}");
             if (!string.IsNullOrEmpty(display.MonitorPath))
             {
                 Console.WriteLine($"      path      : {display.MonitorPath}");

@@ -63,6 +63,9 @@ public sealed record DisplayInfo
 
     public HdrState Hdr { get; init; } = HdrState.Unsupported;
 
+    /// <summary>Native gamma advertised by the monitor EDID, or null when unavailable.</summary>
+    public double? EdidGamma { get; init; }
+
     public string DisplayLabel =>
         string.IsNullOrWhiteSpace(FriendlyName) ? DeviceName : FriendlyName;
 

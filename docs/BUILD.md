@@ -53,7 +53,7 @@ ISCC.exe installer\VibranceStudio.iss `
     /DSourceDir=$env:USERPROFILE\vibrance-studio-build\dist\win-x64 `
     /DOutputDir=$env:USERPROFILE\vibrance-studio-build\installer `
     /DIconFile=$env:USERPROFILE\vibrance-studio-build\AppIcon.ico `
-    /DMyAppVersion=1.0.4
+    /DMyAppVersion=1.0.5
 ```
 
 安装包按用户安装（`PrivilegesRequired=lowest`，`{localappdata}\Programs\VibranceStudio`），

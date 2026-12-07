@@ -76,7 +76,7 @@ python3 scripts/validate-xaml.py
 # 产物（默认在 $env:USERPROFILE\vibrance-studio-build）
 $env:USERPROFILE\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
 $env:USERPROFILE\vibrance-studio-build\VibranceStudio-Release-win-x64.zip   # 免安装 zip
-$env:USERPROFILE\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.4.exe  # 安装包
+$env:USERPROFILE\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.5.exe  # 安装包
 ```
 
 ### 3. Windows：常规构建

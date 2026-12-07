@@ -1,10 +1,10 @@
-# Vibrance Studio
+# NV数字亮丽+伽马值调整
 
 面向 Windows 11 的显卡色彩工具：用显卡驱动的公开接口自动切换 **NVIDIA 数字振动**，并在每台显示器上叠加 **可实时预览的伽马校正**。界面使用 WinUI 3（Windows App SDK 2.7 + .NET 10）重写，托盘常驻、开机自启、中文界面（英文资源待补）。
 
 功能原型来自 [vibranceGUIx](https://github.com/M-ax/vibranceGUIx)（[juv/vibranceGUI](https://github.com/juv/vibranceGUI) 的独立分支）。本项目为独立实现：**不复制其源码或 `vibranceDLL.dll`**，NVIDIA 侧改为 x64 直接调用 NVAPI。
 
-[![CI](https://github.com/cyk1009/vibrance-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/cyk1009/vibrance-studio/actions/workflows/ci.yml)
+[![CI](https://github.com/cyk1009/nv-vibrance-gamma/actions/workflows/ci.yml/badge.svg)](https://github.com/cyk1009/nv-vibrance-gamma/actions/workflows/ci.yml)
 
 ![应用图标](docs/icon-preview.png)
 
@@ -44,10 +44,10 @@
 ## 工程结构
 
 ```
-src/VibranceStudio.Core      net10.0，纯逻辑 + P/Invoke（可在 Linux 编译与测试）
-src/VibranceStudio.App       net10.0-windows10.0.26100.0，WinUI 3 外壳（须在 Windows 构建）
-tests/VibranceStudio.Core.Tests   xUnit；当前 39 个用例
-tools/VibranceStudio.SmokeTest    硬件自检控制台（后续阶段扩展）
+src/NvVibranceGamma.Core      net10.0，纯逻辑 + P/Invoke（可在 Linux 编译与测试）
+src/NvVibranceGamma.App       net10.0-windows10.0.26100.0，WinUI 3 外壳（须在 Windows 构建）
+tests/NvVibranceGamma.Core.Tests   xUnit；当前 39 个用例
+tools/NvVibranceGamma.SmokeTest    硬件自检控制台（后续阶段扩展）
 scripts/                     构建、环境、图标、XAML 校验脚本
 docs/                        构建、架构、验收文档
 ```
@@ -59,7 +59,7 @@ docs/                        构建、架构、验收文档
 ```bash
 scripts/install-wsl-sdk.sh      # 把 .NET 10 SDK 装到工作区内的 .tools/，无需 root
 source scripts/dev-env.sh
-dotnet test tests/VibranceStudio.Core.Tests
+dotnet test tests/NvVibranceGamma.Core.Tests
 python3 scripts/validate-xaml.py
 ```
 
@@ -70,13 +70,13 @@ python3 scripts/validate-xaml.py
 ```powershell
 # 从 WSL 源码复制并发布到本地磁盘（会复制 Windows .NET SDK 到同目录）
 .\scripts\publish-local.ps1 `
-    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\nv-vibrance-gamma' `
     -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
 
-# 产物（默认在 $env:USERPROFILE\vibrance-studio-build）
-$env:USERPROFILE\vibrance-studio-build\dist\win-x64\VibranceStudio.exe
-$env:USERPROFILE\vibrance-studio-build\VibranceStudio-Release-win-x64.zip   # 免安装 zip
-$env:USERPROFILE\vibrance-studio-build\installer\VibranceStudio-Setup-1.0.6.exe  # 安装包
+# 产物（默认在 $env:USERPROFILE\nv-vibrance-gamma-build）
+$env:USERPROFILE\nv-vibrance-gamma-build\dist\win-x64\NvVibranceGamma.exe
+$env:USERPROFILE\nv-vibrance-gamma-build\NvVibranceGamma-Release-win-x64.zip   # 免安装 zip
+$env:USERPROFILE\nv-vibrance-gamma-build\installer\NvVibranceGamma-Setup-1.0.7.exe  # 安装包
 ```
 
 ### 3. Windows：常规构建

@@ -5,8 +5,8 @@
 ### Linux / WSL
 
 - [x] `scripts/install-wsl-sdk.sh` 安装 SDK 到工作区 `.tools/`
-- [x] `dotnet build src/VibranceStudio.Core` 0 warning / 0 error
-- [x] `dotnet test tests/VibranceStudio.Core.Tests` 39/39 通过
+- [x] `dotnet build src/NvVibranceGamma.Core` 0 warning / 0 error
+- [x] `dotnet test tests/NvVibranceGamma.Core.Tests` 39/39 通过
 - [x] `python3 scripts/validate-xaml.py` 无 ERROR
 - [x] `AppIcon.ico` 生成且 `file` 识别为 7 个尺寸的 32bpp 图标
 
@@ -16,12 +16,12 @@
 - [x] App 的 C# + XAML 编译通过（`scripts/verify-windows-from-wsl.sh`，0 warning / 0 error，框架依赖模式）
 - [ ] `.\scripts\build-windows.ps1` 构建成功（App + Core + Tests + SmokeTest）
 - [ ] `.\scripts\build-windows.ps1 -Publish` 生成自包含包并在真实 Windows 磁盘运行（`mt.exe` 步骤无法跨 9p 完成）
-- [ ] 启动 `VibranceStudio.exe`：出现主窗口、标题栏、NavigationView 五项、Mica 背景
+- [ ] 启动 `NvVibranceGamma.exe`：出现主窗口、标题栏、NavigationView 五项、Mica 背景
 - [ ] 通知区域出现图标，右键有「打开 / 暂停自动切换 / 退出」
 - [ ] 关闭窗口 → 隐藏到托盘；托盘「打开」恢复；「退出」进程结束
 - [ ] 双击 exe 第二次 → 不产生新进程，已有窗口被激活
 - [ ] 标题栏开关可在「自动 / 暂停」间切换，托盘提示文字同步
-- [ ] `%LOCALAPPDATA%\VibranceStudio\settings.json` 与 `logs\app.log` 生成
+- [ ] `%LOCALAPPDATA%\NvVibranceGamma\settings.json` 与 `logs\app.log` 生成
 
 ## P1（显示器与伽马内核）
 
@@ -87,11 +87,11 @@
 - [x] Inno Setup 安装包脚本与编译产物（按用户安装、可选自启、卸载保留设置）
 - [ ] 中/英资源切换（当前仅中文资源，英文待补）
 - [ ] 旧版 `%APPDATA%\vibranceGUI` 档案导入
-- [x] 自包含发布包实机运行确认（234 MB，`<build dir>\VibranceStudio-Release-win-x64.zip`）
+- [x] 自包含发布包实机运行确认（234 MB，`<build dir>\NvVibranceGamma-Release-win-x64.zip`）
 
 ## 通用
 
 - [ ] 全程无管理员权限要求
-- [ ] 只写 `%LOCALAPPDATA%\VibranceStudio\` 与 `HKCU\...\Run`
+- [ ] 只写 `%LOCALAPPDATA%\NvVibranceGamma\` 与 `HKCU\...\Run`
 - [ ] 125% / 150% / 175% DPI 下布局正常
 - [ ] 键盘可完成全部主要操作，控件有 AutomationProperties

@@ -34,7 +34,7 @@ win_nuget="$(wslpath -w "${tools_root}/nuget")"
 win_cli_home="$(wslpath -w "${tools_root}/win-cli")"
 
 echo "Compile-checking the solution via the Windows .NET SDK..."
-cmd.exe /c "pushd ${win_repo} && set DOTNET_CLI_HOME=${win_cli_home} && set NUGET_PACKAGES=${win_nuget} && set DOTNET_NOLOGO=1 && set DOTNET_CLI_TELEMETRY_OPTOUT=1 && ${win_dotnet_path} build VibranceStudio.sln -v m -m:1 -p:WindowsAppSDKSelfContained=false -p:SelfContained=false"
+cmd.exe /c "pushd ${win_repo} && set DOTNET_CLI_HOME=${win_cli_home} && set NUGET_PACKAGES=${win_nuget} && set DOTNET_NOLOGO=1 && set DOTNET_CLI_TELEMETRY_OPTOUT=1 && ${win_dotnet_path} build NvVibranceGamma.sln -v m -m:1 -p:WindowsAppSDKSelfContained=false -p:SelfContained=false"
 
 echo
 echo "Compile check finished. For the real self-contained publish run on Windows:"

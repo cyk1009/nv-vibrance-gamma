@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds and runs the Vibrance Studio hardware self-check console on Windows.
+  Builds and runs the NV数字亮丽+伽马值调整 hardware self-check console on Windows.
 
 .EXAMPLE
   .\scripts\run-smoke.ps1
@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'tools\VibranceStudio.SmokeTest\VibranceStudio.SmokeTest.csproj'
+$project = Join-Path $root 'tools\NvVibranceGamma.SmokeTest\NvVibranceGamma.SmokeTest.csproj'
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'Install the .NET 10 SDK first: winget install --id Microsoft.DotNet.SDK.10 --exact'

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the self-contained Vibrance Studio package entirely on a local Windows disk.
+  Builds the self-contained NV数字亮丽+伽马值调整 package entirely on a local Windows disk.
 
 .DESCRIPTION
   WinUI's manifest merge uses mt.exe, which cannot run from \\wsl.localhost. This script
@@ -10,11 +10,11 @@
   paths. Typical WSL invocation from Windows PowerShell:
 
     .\scripts\publish-local.ps1 `
-        -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+        -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\nv-vibrance-gamma' `
         -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
 
 .PARAMETER WorkDir
-  Local scratch directory. Defaults to %USERPROFILE%\vibrance-studio-build.
+  Local scratch directory. Defaults to %USERPROFILE%\nv-vibrance-gamma-build.
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +24,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$SdkSource,
 
-    [string]$WorkDir = (Join-Path $env:USERPROFILE 'vibrance-studio-build'),
+    [string]$WorkDir = (Join-Path $env:USERPROFILE 'nv-vibrance-gamma-build'),
 
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release'
@@ -66,7 +66,7 @@ $env:NUGET_PACKAGES = $nuget
 $env:DOTNET_NOLOGO = '1'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
-$project = Join-Path $src 'src\VibranceStudio.App\VibranceStudio.App.csproj'
+$project = Join-Path $src 'src\NvVibranceGamma.App\NvVibranceGamma.App.csproj'
 Write-Host "Publishing $project ..."
 & (Join-Path $dotnet 'dotnet.exe') publish $project `
     -c $Configuration `
@@ -75,10 +75,10 @@ Write-Host "Publishing $project ..."
     -o $dist
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 
-$exe = Join-Path $dist 'VibranceStudio.exe'
+$exe = Join-Path $dist 'NvVibranceGamma.exe'
 if (-not (Test-Path $exe)) { throw "publish finished but $exe is missing" }
 
-$zip = Join-Path $WorkDir "VibranceStudio-$Configuration-win-x64.zip"
+$zip = Join-Path $WorkDir "NvVibranceGamma-$Configuration-win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath $zip
 

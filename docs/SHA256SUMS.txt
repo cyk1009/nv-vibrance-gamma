@@ -1,2 +1,2 @@
-1692e91a1880f2246d6feb1ea29e33bd94b1ec5addad957f2c40499849297710  VibranceStudio-Release-win-x64.zip
-0c4b64595d0e7334efac2987215f477355b61c8e4d01ea947a5208789fdeb5c8  VibranceStudio-Setup-1.0.6.exe
+bdf6b1c5842009d88260f9d79b4e4b28501c272564c445acfab05f62fac80ca5  NvVibranceGamma-Release-win-x64.zip
+3e9256272ca255f8d9b1d489d9befd3e2e253ffbe2be0d4b0b38748e1b1eaace  NvVibranceGamma-Setup-1.0.7.exe

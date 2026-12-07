@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Development helper: drives the running Vibrance Studio window via UI Automation
+  Development helper: drives the running NV数字亮丽+伽马值调整 window via UI Automation
   (bring to front, scroll the gamma page, screenshot the window, click reset, quit).
   Only used while verifying the UI on Windows.
 #>
@@ -27,7 +27,7 @@ public static class NativeWin {
 }
 "@
 
-$process = Get-Process VibranceStudio -ErrorAction Stop | Select-Object -First 1
+$process = Get-Process NvVibranceGamma -ErrorAction Stop | Select-Object -First 1
 $handle = $process.MainWindowHandle
 if ($handle -eq [IntPtr]::Zero) { throw 'The app has no main window yet.' }
 

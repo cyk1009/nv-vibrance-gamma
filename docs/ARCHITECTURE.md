@@ -4,12 +4,12 @@
 
 ```
 ┌─────────────────────────────────────────────┐
-│ VibranceStudio.App（WinUI 3, x64）           │
+│ NvVibranceGamma.App（WinUI 3, x64）           │
 │  MainWindow · Pages · ViewModels · TrayService│
 └───────────────▲─────────────────────────────┘
                 │ 普通 .NET 调用
 ┌───────────────┴─────────────────────────────┐
-│ VibranceStudio.Core（net10.0，纯逻辑）        │
+│ NvVibranceGamma.Core（net10.0，纯逻辑）        │
 │  Gamma · Profiles · Monitoring · Platform    │
 │  Interop（NVAPI / GDI / Win32）              │
 └─────────────────────────────────────────────┘
@@ -25,7 +25,7 @@
 
 | 类型 | 职责 |
 | --- | --- |
-| `AppPaths` | `%LOCALAPPDATA%\VibranceStudio` 下的所有路径；legacy 目录只读 |
+| `AppPaths` | `%LOCALAPPDATA%\NvVibranceGamma` 下的所有路径；legacy 目录只读 |
 | `Log` | 线程安全的滚动文件日志（1 MB × 6），永不抛异常 |
 | `GammaSettings` | 参数模型（亮度/对比度/主伽马/RGB 伽马），`Normalized()` 负责边界与 NaN |
 | `GammaCurve` | 纯函数：参数 → 256×3 LUT |
@@ -76,7 +76,7 @@ GdiGammaRampAccess.Write(deviceName, ramp)   [CreateDC → SetDeviceGammaRamp]
 
 ## 配置存储
 
-`%LOCALAPPDATA%\VibranceStudio\`
+`%LOCALAPPDATA%\NvVibranceGamma\`
 
 | 文件 | 内容 |
 | --- | --- |

@@ -25,7 +25,7 @@ jobs:
         run: dotnet --info
 
       - name: Run unit tests
-        run: dotnet test tests/VibranceStudio.Core.Tests/VibranceStudio.Core.Tests.csproj --nologo
+        run: dotnet test tests/NvVibranceGamma.Core.Tests/NvVibranceGamma.Core.Tests.csproj --nologo
 
       - name: Validate XAML
         run: python3 scripts/validate-xaml.py

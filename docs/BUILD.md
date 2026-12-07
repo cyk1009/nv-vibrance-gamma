@@ -10,18 +10,18 @@
 
 WinUI 3 的 XAML 编译器（`Microsoft.UI.Xaml.Markup.Compiler`）只能在 Windows 运行，因此：
 
-- **Linux/WSL**：构建 `VibranceStudio.Core`、运行单元测试、静态校验 XAML。
-- **Windows**：构建 `VibranceStudio.App` 并运行应用。
+- **Linux/WSL**：构建 `NvVibranceGamma.Core`、运行单元测试、静态校验 XAML。
+- **Windows**：构建 `NvVibranceGamma.App` 并运行应用。
 
 ## Linux / WSL
 
 ```bash
-cd vibrance-studio
+cd nv-vibrance-gamma
 scripts/install-wsl-sdk.sh        # 首次
 source scripts/dev-env.sh
 
-dotnet build src/VibranceStudio.Core/VibranceStudio.Core.csproj
-dotnet test tests/VibranceStudio.Core.Tests
+dotnet build src/NvVibranceGamma.Core/NvVibranceGamma.Core.csproj
+dotnet test tests/NvVibranceGamma.Core.Tests
 python3 scripts/validate-xaml.py --verbose
 ```
 
@@ -33,14 +33,14 @@ WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此�
 
 ```powershell
 .\scripts\publish-local.ps1 `
-    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\vibrance-studio' `
+    -RepoSource '\\wsl.localhost\Ubuntu\home\<you>\nv-vibrance-gamma' `
     -SdkSource  '\\wsl.localhost\Ubuntu\home\<you>\.tools\win-dotnet'
 
-# 默认工作目录：$env:USERPROFILE\vibrance-studio-build
-# 输出 dist\win-x64\VibranceStudio.exe + VibranceStudio-Release-win-x64.zip
+# 默认工作目录：$env:USERPROFILE\nv-vibrance-gamma-build
+# 输出 dist\win-x64\NvVibranceGamma.exe + NvVibranceGamma-Release-win-x64.zip
 ```
 
-脚本会：复制源码（排除 bin/obj/.git）到 `%USERPROFILE%\vibrance-studio-build\src`、
+脚本会：复制源码（排除 bin/obj/.git）到 `%USERPROFILE%\nv-vibrance-gamma-build\src`、
 按需复制 Windows .NET SDK 到 `dotnet\`、使用本地 NuGet 缓存完成 `dotnet publish -r win-x64 --self-contained true`。
 
 ### 安装包（Inno Setup 7）
@@ -49,15 +49,15 @@ WinAppSDK 的 `mt.exe` 清单合并无法从 `\\wsl.localhost` 运行，因此�
 # 一次性安装编译器（可装到用户目录，无需管理员）
 # https://jrsoftware.org/isdl.php  ->  innosetup-7.1.1-x64.exe
 
-ISCC.exe installer\VibranceStudio.iss `
-    /DSourceDir=$env:USERPROFILE\vibrance-studio-build\dist\win-x64 `
-    /DOutputDir=$env:USERPROFILE\vibrance-studio-build\installer `
-    /DIconFile=$env:USERPROFILE\vibrance-studio-build\AppIcon.ico `
-    /DMyAppVersion=1.0.6
+ISCC.exe installer\NvVibranceGamma.iss `
+    /DSourceDir=$env:USERPROFILE\nv-vibrance-gamma-build\dist\win-x64 `
+    /DOutputDir=$env:USERPROFILE\nv-vibrance-gamma-build\installer `
+    /DIconFile=$env:USERPROFILE\nv-vibrance-gamma-build\AppIcon.ico `
+    /DMyAppVersion=1.0.7
 ```
 
-安装包按用户安装（`PrivilegesRequired=lowest`，`{localappdata}\Programs\VibranceStudio`），
-可选桌面快捷方式与「登录时启动」，卸载时保留 `%LOCALAPPDATA%\VibranceStudio` 里的设置。
+安装包按用户安装（`PrivilegesRequired=lowest`，`{localappdata}\Programs\NvVibranceGamma`），
+可选桌面快捷方式与「登录时启动」，卸载时保留 `%LOCALAPPDATA%\NvVibranceGamma` 里的设置。
 
 ### 硬件自检命令
 
@@ -81,7 +81,7 @@ ISCC.exe installer\VibranceStudio.iss `
 winget install --id Microsoft.DotNet.SDK.10 --exact
 dotnet --version            # 需 10.0.x
 
-cd vibrance-studio
+cd nv-vibrance-gamma
 .\scripts\build-windows.ps1                          # Debug/Release 构建整个解决方案
 .\scripts\build-windows.ps1 -Configuration Release -Publish   # 自包含发布
 .\scripts\run-smoke.ps1                              # 硬件自检
@@ -90,8 +90,8 @@ cd vibrance-studio
 发布产物：
 
 ```
-dist\win-x64\VibranceStudio.exe
-dist\VibranceStudio-Release-win-x64.zip
+dist\win-x64\NvVibranceGamma.exe
+dist\NvVibranceGamma-Release-win-x64.zip
 ```
 
 自包含发布约 150–250 MB（含 .NET 与 Windows App SDK 运行时），解压即用，无需安装、无 UAC。
@@ -120,7 +120,7 @@ bash scripts/verify-windows-from-wsl.sh
 
 另外，WSL 的 9p 共享区分大小写，而 WinUI XAML 编译器会请求小写的 `genxbf.dll`；脚本会自动在 NuGet 缓存里补一份同名副本。
 
-**不要直接从 `\\wsl.localhost\...` 运行 WinUI 应用**：Windows 会阻止从网络路径加载部分原生 DLL（实测 `mt.exe`、WinUI 应用的启动均受影响）。请把 `dist\win-x64\` 复制到本地磁盘（如 `%USERPROFILE%\Apps\VibranceStudio`）后再运行。
+**不要直接从 `\\wsl.localhost\...` 运行 WinUI 应用**：Windows 会阻止从网络路径加载部分原生 DLL（实测 `mt.exe`、WinUI 应用的启动均受影响）。请把 `dist\win-x64\` 复制到本地磁盘（如 `%USERPROFILE%\Apps\NvVibranceGamma`）后再运行。
 
 ## 常见问题
 
@@ -129,9 +129,9 @@ bash scripts/verify-windows-from-wsl.sh
 | `Couldn't find a valid ICU package` | `export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`（`dev-env.sh` 已自动处理） |
 | `NETSDK1100 / 找不到 Windows 运行时包` | 确认在 Windows 构建 App；Linux 只构建 Core/测试 |
 | XAML 编译报 `XamlCompiler` 错误 | 优先运行 `python3 scripts/validate-xaml.py` 排查结构问题，再贴出完整错误 |
-| `Microsoft.WindowsAppSDK 2.7.0` 还原失败 | 检查 `nuget.org` 访问；必要时在 `VibranceStudio.App.csproj` 里改用已验证的 2.6.5 并记录 |
+| `Microsoft.WindowsAppSDK 2.7.0` 还原失败 | 检查 `nuget.org` 访问；必要时在 `NvVibranceGamma.App.csproj` 里改用已验证的 2.6.5 并记录 |
 | 应用启动提示缺少 Windows App Runtime | 使用 `-Publish` 自包含发布；框架依赖模式需安装对应运行时 |
-| 托盘图标不出现 | 查看 `%LOCALAPPDATA%\VibranceStudio\logs\app.log` |
+| 托盘图标不出现 | 查看 `%LOCALAPPDATA%\NvVibranceGamma\logs\app.log` |
 | 伽马无效 | 检查显示器是否处于 HDR/ACM；虚拟显示器与远程会话可能拒绝 ramp |
 
 ## 验证顺序

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds (and optionally publishes) Vibrance Studio on Windows.
+  Builds (and optionally publishes) NV数字亮丽+伽马值调整 on Windows.
 
 .DESCRIPTION
   Requires the .NET 10 SDK:  winget install --id Microsoft.DotNet.SDK.10 --exact
@@ -25,8 +25,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$solution = Join-Path $root 'VibranceStudio.sln'
-$appProject = Join-Path $root 'src\VibranceStudio.App\VibranceStudio.App.csproj'
+$solution = Join-Path $root 'NvVibranceGamma.sln'
+$appProject = Join-Path $root 'src\NvVibranceGamma.App\NvVibranceGamma.App.csproj'
 $distDir = Join-Path $root 'dist\win-x64'
 
 function Assert-LastExitCode([string]$step) {
@@ -66,10 +66,10 @@ if (-not $NoRestore) {
         -o $distDir
     Assert-LastExitCode 'dotnet publish'
 
-    $exe = Join-Path $distDir 'VibranceStudio.exe'
+    $exe = Join-Path $distDir 'NvVibranceGamma.exe'
     if (-not (Test-Path $exe)) { throw "Publish finished but $exe is missing." }
 
-    $zip = Join-Path $root "dist\VibranceStudio-$Configuration-win-x64.zip"
+    $zip = Join-Path $root "dist\NvVibranceGamma-$Configuration-win-x64.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path (Join-Path $distDir '*') -DestinationPath $zip
     Write-Host "Published: $exe" -ForegroundColor Green
@@ -85,4 +85,4 @@ else {
 Write-Host ''
 Write-Host 'Next:' -ForegroundColor Cyan
 Write-Host '  .\scripts\run-smoke.ps1        # hardware self-check console'
-Write-Host "  $distDir\VibranceStudio.exe    # run the app"
+Write-Host "  $distDir\NvVibranceGamma.exe    # run the app"

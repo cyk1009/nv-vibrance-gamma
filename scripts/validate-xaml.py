@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_DIR = ROOT / "src" / "VibranceStudio.App"
+APP_DIR = ROOT / "src" / "NvVibranceGamma.App"
 XAML_NAMESPACE = "{http://schemas.microsoft.com/winfx/2006/xaml}"
 
 EVENT_ATTRIBUTES = {

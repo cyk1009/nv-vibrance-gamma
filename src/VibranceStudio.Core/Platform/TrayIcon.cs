@@ -129,7 +129,7 @@ public sealed class TrayIcon : IDisposable
                 menu,
                 NativeMethods.MfString | (IsPaused ? NativeMethods.MfChecked : 0),
                 (IntPtr)TrayCommand.TogglePause,
-                "暂停自动切换");
+                "关闭色彩效果（恢复默认）");
             NativeMethods.AppendMenuW(menu, NativeMethods.MfSeparator, IntPtr.Zero, null);
             NativeMethods.AppendMenuW(menu, NativeMethods.MfString, (IntPtr)TrayCommand.Exit, "退出");
 

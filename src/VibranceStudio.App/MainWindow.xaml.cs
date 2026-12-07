@@ -253,7 +253,7 @@ public sealed partial class MainWindow : Window
 
         string state = _automation.ActiveProfile is { } profile
             ? $"游戏 · {profile.Name}"
-            : _automation.IsPaused ? "已暂停" : "桌面";
+            : _automation.IsPaused ? "默认色彩" : "桌面";
 
         StatusText.Text = _host.Displays.Count > 0
             ? $"{_host.Displays.Count} 台显示器 · {state}"

@@ -66,11 +66,12 @@
 
                 <ToggleSwitch x:Name="AutomationToggle"
                               Grid.Column="4"
-                              OnContent="自动"
-                              OffContent="暂停"
+                              OnContent="效果"
+                              OffContent="默认"
                               MinWidth="0"
                               Margin="8,0,0,0"
                               VerticalAlignment="Center"
+                              ToolTipService.ToolTip="色彩效果开关：关闭后数字振动恢复驱动默认、伽马恢复 Windows 基线"
                               Toggled="AutomationToggle_Toggled" />
             </Grid>
         </Grid>

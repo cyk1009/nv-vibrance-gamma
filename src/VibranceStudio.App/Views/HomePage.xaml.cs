@@ -94,6 +94,6 @@ public sealed partial class HomePage : Page
 
         ActiveProfileText.Text = App.Automation?.ActiveProfile is { } profile
             ? $"{profile.Name}（振动 {profile.VibrancePercent:0}%）"
-            : App.Automation?.IsPaused == true ? "已暂停" : "桌面设置";
+            : App.Automation?.IsPaused == true ? "默认色彩（效果关闭）" : "桌面设置";
     }
 }

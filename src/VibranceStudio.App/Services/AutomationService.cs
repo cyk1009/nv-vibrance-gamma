@@ -102,7 +102,14 @@ public sealed class AutomationService : IDisposable
         _watcher.ForegroundChanged += OnForegroundChanged;
         _watcher.DesktopSwitched += OnDesktopSwitched;
 
-        ApplyDesktopState();
+        if (IsPaused)
+        {
+            ApplyDefaultState();
+        }
+        else
+        {
+            ApplyDesktopState();
+        }
     }
 
     public IReadOnlyList<GameProfile> Profiles { get; private set; }
@@ -125,18 +132,16 @@ public sealed class AutomationService : IDisposable
         if (paused)
         {
             ClearActiveGameTracking();
-            if (ActiveProfile is not null)
-            {
-                Deactivate();
-            }
-            else
-            {
-                ApplyDesktopState(restoreNeutralGamma: true);
-            }
+            ActiveProfile = null;
+            ApplyDefaultState();
         }
         else
         {
             Evaluate(ProcessQuery.GetForegroundWindow());
+            if (ActiveProfile is null)
+            {
+                ApplyDesktopState();
+            }
         }
 
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -260,6 +265,13 @@ public sealed class AutomationService : IDisposable
         try
         {
             _vibrance.RefreshDisplays();
+
+            if (!_host.Settings.Automation.Enabled)
+            {
+                ApplyDefaultState();
+                StateChanged?.Invoke(this, EventArgs.Empty);
+                return;
+            }
 
             if (ActiveProfile is not null)
             {
@@ -628,6 +640,14 @@ public sealed class AutomationService : IDisposable
         }
 
         Deactivate();
+    }
+
+    /// <summary>Effects off: driver-default vibrance (50%) and Windows gamma baseline.</summary>
+    private void ApplyDefaultState()
+    {
+        _vibrance.ResetToDefault();
+        _host.RestoreAllGamma();
+        Log.Info("Colour effects disabled; driver-default vibrance and Windows gamma baseline restored.");
     }
 
     private void ApplyDesktopState(bool restoreNeutralGamma = false)

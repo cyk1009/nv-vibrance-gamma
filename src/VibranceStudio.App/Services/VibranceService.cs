@@ -36,6 +36,23 @@ public sealed class VibranceService : IDisposable
 
     public IReadOnlyList<VibranceDisplay> Displays => _backend.Displays;
 
+    /// <summary>Restores every display to the driver's default DVC level (50%).</summary>
+    public bool ResetToDefault()
+    {
+        if (!_backend.IsAvailable)
+        {
+            return false;
+        }
+
+        bool success = true;
+        foreach (VibranceDisplay display in _backend.Displays)
+        {
+            success &= _backend.SetLevel(display, display.DefaultLevel);
+        }
+
+        return success;
+    }
+
     public void RefreshDisplays()
     {
         if (_backend.IsAvailable)

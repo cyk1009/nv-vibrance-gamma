@@ -37,12 +37,6 @@ public sealed class AutomationSettings
 
     /// <summary>When true only the display hosting the game gets the game levels.</summary>
     public bool PrimaryDisplayOnly { get; set; }
-
-    /// <summary>
-    /// When true, losing the foreground does not restore the desktop; game colours stay
-    /// applied until the matched game process exits.
-    /// </summary>
-    public bool RestoreOnGameExit { get; set; }
 }
 
 /// <summary>Persisted in <c>settings.json</c>.</summary>

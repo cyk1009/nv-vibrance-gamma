@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using VibranceStudio.Core;
 using VibranceStudio.Core.Displays;
@@ -29,12 +27,8 @@ public sealed class AutomationService : IDisposable
     private readonly DispatcherQueueTimer? _debounce;
     private readonly DispatcherQueueTimer? _profilesReloadTimer;
     private readonly DispatcherQueueTimer? _foregroundPollTimer;
-    private readonly DispatcherQueueTimer? _processExitTimer;
     private IntPtr _lastEvaluatedWindow;
     private uint _activeGameProcessId;
-    private string _activeGameProcessName = string.Empty;
-    private bool _loggedKeepWhileBackground;
-    private bool _activeProfileInBackground;
     private IntPtr _pendingWindow;
     private DateTimeOffset _ignoreWatcherUntil;
     private bool _skipDesktopVibranceWrite;
@@ -69,12 +63,6 @@ public sealed class AutomationService : IDisposable
             _foregroundPollTimer.IsRepeating = true;
             _foregroundPollTimer.Tick += OnForegroundPollTick;
             _foregroundPollTimer.Start();
-
-            // Used by "restore only after the game exits".
-            _processExitTimer = queue.CreateTimer();
-            _processExitTimer.Interval = TimeSpan.FromSeconds(1);
-            _processExitTimer.IsRepeating = true;
-            _processExitTimer.Tick += OnProcessExitTick;
         }
 
         // Pick up profile edits made outside the app (manual profiles.json edits, deletes).
@@ -251,8 +239,6 @@ public sealed class AutomationService : IDisposable
         {
             Evaluate(ProcessQuery.GetForegroundWindow());
         }
-
-        UpdateProcessExitTimer();
     }
 
     /// <summary>
@@ -280,11 +266,9 @@ public sealed class AutomationService : IDisposable
                 if (info.ProcessId != 0)
                 {
                     _activeGameProcessId = info.ProcessId;
-                    _activeGameProcessName = info.ProcessName;
                 }
 
                 ApplyProfileValues(ActiveProfile, foreground);
-                UpdateProcessExitTimer();
                 Log.Info($"Re-applied profile '{ActiveProfile.Name}' after display change.");
             }
             else
@@ -442,23 +426,7 @@ public sealed class AutomationService : IDisposable
 
         if (match is null)
         {
-            if (RestorePolicy.ShouldRestoreOnForegroundLoss(
-                    _host.Settings.Automation.RestoreOnGameExit,
-                    ActiveProfile is not null,
-                    IsActiveGameProcessAlive()))
-            {
-                Deactivate();
-            }
-            else if (ActiveProfile is not null)
-            {
-                _activeProfileInBackground = true;
-                if (!_loggedKeepWhileBackground)
-                {
-                    _loggedKeepWhileBackground = true;
-                    Log.Info("Keeping game colours until the game process exits.");
-                }
-            }
-
+            Deactivate();
             return;
         }
 
@@ -467,19 +435,8 @@ public sealed class AutomationService : IDisposable
             if (RestorePolicy.ShouldReapplyForNewProcess(_activeGameProcessId, info.ProcessId))
             {
                 _activeGameProcessId = info.ProcessId;
-                _activeGameProcessName = info.ProcessName;
-                _loggedKeepWhileBackground = false;
-                _activeProfileInBackground = false;
                 ApplyProfileValues(match, window);
-                UpdateProcessExitTimer();
                 Log.Info($"Game restarted (pid {info.ProcessId}); re-applied profile '{match.Name}'.");
-            }
-            else if (_activeProfileInBackground)
-            {
-                // The game may have reset the ramp while it was in the background.
-                _activeProfileInBackground = false;
-                ApplyProfileValues(match, window);
-                Log.Info($"Returned to profile '{match.Name}'; re-applied colour settings.");
             }
 
             return;
@@ -494,12 +451,8 @@ public sealed class AutomationService : IDisposable
 
         ProcessInfo info = ProcessQuery.FromWindow(window);
         _activeGameProcessId = info.ProcessId;
-        _activeGameProcessName = info.ProcessName;
-        _loggedKeepWhileBackground = false;
-        _activeProfileInBackground = false;
 
         ApplyProfileValues(profile, window);
-        UpdateProcessExitTimer();
 
         profile.LastUsedUtc = DateTimeOffset.UtcNow;
         SaveProfilesToDisk();
@@ -536,113 +489,11 @@ public sealed class AutomationService : IDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool IsActiveGameProcessAlive()
-    {
-        if (_activeGameProcessId == 0)
-        {
-            return false;
-        }
-
-        try
-        {
-            using Process process = Process.GetProcessById((int)_activeGameProcessId);
-            if (process.HasExited)
-            {
-                return false;
-            }
-
-            // Guard against PID reuse when the process name is readable.
-            if (_activeGameProcessName.Length > 0)
-            {
-                try
-                {
-                    return string.Equals(process.ProcessName, _activeGameProcessName, StringComparison.OrdinalIgnoreCase);
-                }
-                catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
-                {
-                    return true;
-                }
-            }
-
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-        catch (Win32Exception)
-        {
-            // Access denied: assume the game is still running rather than restoring too early.
-            return true;
-        }
-    }
-
     private void ClearActiveGameTracking()
     {
         _activeGameProcessId = 0;
-        _activeGameProcessName = string.Empty;
-        _loggedKeepWhileBackground = false;
-        _activeProfileInBackground = false;
-        _processExitTimer?.Stop();
     }
 
-    private void UpdateProcessExitTimer()
-    {
-        if (_processExitTimer is null)
-        {
-            return;
-        }
-
-        if (_host.Settings.Automation.Enabled &&
-            _host.Settings.Automation.RestoreOnGameExit &&
-            ActiveProfile is not null &&
-            _activeGameProcessId != 0)
-        {
-            if (!_processExitTimer.IsRunning)
-            {
-                _processExitTimer.Start();
-            }
-        }
-        else
-        {
-            _processExitTimer.Stop();
-        }
-    }
-
-    private void OnProcessExitTick(DispatcherQueueTimer sender, object args)
-    {
-        if (!_host.Settings.Automation.Enabled || ActiveProfile is null)
-        {
-            sender.Stop();
-            return;
-        }
-
-        if (IsActiveGameProcessAlive())
-        {
-            return;
-        }
-
-        Log.Info($"Game process {_activeGameProcessId} exited; re-evaluating.");
-        IntPtr foreground = ProcessQuery.GetForegroundWindow();
-        ProcessInfo info = ProcessQuery.FromWindow(foreground);
-        GameProfile? match = ProfileMatcher.Find(Profiles, info.ExecutablePath, info.ProcessName, info.WindowTitle);
-
-        if (match is not null && ActiveProfile.Id != match.Id)
-        {
-            ActiveProfile = null;
-            ClearActiveGameTracking();
-            Activate(match, foreground);
-            return;
-        }
-
-        Deactivate();
-    }
-
-    /// <summary>Effects off: driver-default vibrance (50%) and Windows gamma baseline.</summary>
     private void ApplyDefaultState()
     {
         _vibrance.ResetToDefault();
@@ -692,12 +543,6 @@ public sealed class AutomationService : IDisposable
         {
             _foregroundPollTimer.Stop();
             _foregroundPollTimer.Tick -= OnForegroundPollTick;
-        }
-
-        if (_processExitTimer is not null)
-        {
-            _processExitTimer.Stop();
-            _processExitTimer.Tick -= OnProcessExitTick;
         }
 
         if (_profilesWatcher is not null)

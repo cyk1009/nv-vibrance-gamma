@@ -91,25 +91,6 @@
 
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="自动切换" Style="{StaticResource SectionTitleTextStyle}" />
-
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="仅在游戏完全退出后恢复" Style="{StaticResource SettingRowTitleTextStyle}" />
-                            <TextBlock Text="开启后切到桌面/其他窗口时保持游戏颜色，直到游戏进程退出。"
-                                       Style="{StaticResource MutedCaptionTextStyle}" />
-                        </StackPanel>
-                        <ToggleSwitch x:Name="RestoreOnExitToggle" Grid.Column="1" Toggled="RestoreOnExitToggle_Toggled" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel Spacing="14">
                     <TextBlock Text="伽马" Style="{StaticResource SectionTitleTextStyle}" />
 
                     <Grid ColumnSpacing="16">
@@ -172,7 +153,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2">
                             <TextBlock Text="暂停快捷键" Style="{StaticResource SettingRowTitleTextStyle}" />
-                            <TextBlock Text="立即生效；用于暂停/恢复自动切换。" Style="{StaticResource MutedCaptionTextStyle}" />
+                            <TextBlock Text="立即生效；用于开关色彩效果。" Style="{StaticResource MutedCaptionTextStyle}" />
                         </StackPanel>
                         <ComboBox x:Name="HotkeyCombo" Grid.Column="1" HorizontalAlignment="Stretch"
                                   SelectionChanged="HotkeyCombo_SelectionChanged">

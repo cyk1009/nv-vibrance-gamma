@@ -269,7 +269,7 @@ public sealed partial class MainWindow : Window
     {
         AppWindow.Show();
         Activate();
-        StatusText.Text = "已从通知区域恢复";
+        UpdateAutomationStatus();
     }
 
     private void ExitApplication()
